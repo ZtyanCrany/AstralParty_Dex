@@ -419,6 +419,10 @@
   .shotbtn:hover{ color:var(--ink); border-color:var(--ink); }
   .shotbtn:active{ transform:translateY(1px); }
   .shotbtn.busy{ opacity:.45; pointer-events:none; }
+  .shotbtn.with-label{ width:auto; padding:0 10px; gap:5px; font-size:11.5px; font-weight:600;
+                       color:var(--t-5A5142); white-space:nowrap; }
+  .shotbtn.with-label svg{ width:13px; height:13px; }
+  .shotbtn.with-label:hover{ color:var(--ink); }
   .shotbtn svg{ width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.7;
                 stroke-linecap:round; stroke-linejoin:round; }
   /* 评分弹窗标题：时间一行、地图与胜败一行，按钮跟在后面 */
@@ -433,6 +437,20 @@
   .shotwrap{ padding:14px 0 0; background:var(--bg); box-sizing:border-box; }
   .shotwrap.nohead{ padding:0; }
   .shotwrap .box, .shotwrap .rvbox{ margin:0; box-shadow:none; }
+  #heroes td.stat-n, #heroes td.stat-w{ color:#8E5E36; font-size:13px; font-weight:700; }
+  #heroes td.stat-rate{ color:#8F4E33; font-size:13px; font-weight:700; }
+  #heroes td.stat-rate.hi{ color:#D0643A; }
+  #heroes td.stat-rate.none{ color:#B7AA92; }
+  #shotPop{ z-index:160; background:var(--sh3); }
+  .shotpopbox{ position:relative; max-width:min(92vw,760px); max-height:92vh;
+               display:flex; align-items:center; justify-content:center; }
+  #shotPopImg{ display:block; max-width:100%; max-height:92vh; border-radius:12px;
+               box-shadow:0 18px 50px var(--sh4); background:var(--s-FFF); }
+  .shotpopx{ position:absolute; top:-12px; right:-12px; width:30px; height:30px; padding:0;
+             border:1px solid var(--line); border-radius:50%; background:var(--s-FFF);
+             color:var(--t-5A5142); font-size:15px; line-height:28px; cursor:pointer;
+             box-shadow:0 4px 14px var(--sh4); }
+  .shotpopx:hover{ color:var(--ink); border-color:var(--ink); }
   .shot-head{ padding:0 20px 12px; }
   .shot-head h2{ margin:0 0 2px; }
   .shot-head .sub{ margin:0; }
@@ -789,6 +807,22 @@
   .src-txt.s-cycle{ color:var(--t-3F8C7A); }
   .src-txt.s-clue{ color:var(--t-B4633A); }
   .src-txt.s-unknown{ color:var(--t-A79F91); }
+  /* 异变图书馆线索：团队进度 + 四选一结果 */
+  .cluewrap{ margin-top:4px; }
+  .cluenum{ font-size:11px; font-weight:600; color:var(--t-8A8377); margin-left:5px; }
+  .cluebar{ display:flex; gap:6px; align-items:center; margin:2px 0 8px; }
+  .cluedot{ width:30px; height:6px; border-radius:99px; background:var(--s-E9E3D6); }
+  .cluedot.on{ background:var(--b-C6A15B); }
+  .cluehint{ font-size:11.5px; color:var(--t-B0A995); line-height:1.75; margin-bottom:7px; }
+  .cluerow{ display:flex; align-items:flex-start; gap:8px; flex-wrap:wrap; margin-top:7px; }
+  .cluetag{ font-size:10.5px; color:var(--t-8A8377); background:var(--s-F2EEE4);
+            border:1px solid var(--b-E7E0D2); border-radius:6px; padding:2px 7px; white-space:nowrap; }
+  .clueitem{ font-size:11.5px; color:var(--t-5E574A); background:var(--s-FBF8F2);
+             border:1px dashed var(--b-CFC6B2); border-radius:7px; padding:4px 9px; }
+  .clueitem.on{ color:var(--t-4E4739); background:var(--s-F5F1E7);
+               border-style:solid; border-color:var(--b-E5DDCB); }
+  .clueitem b{ font-weight:600; margin-right:4px; }
+  .clueitem em{ font-style:normal; font-size:10.5px; color:var(--t-A79F91); margin-left:5px; }
   .sarg{ font-size:11.5px; color:var(--t-8A8377); margin-left:2px; }
   .rd{ margin-bottom:15px; }
   .rd>h5{ font-size:12.5px; font-weight:700; color:var(--t-4E4739); margin:0 0 8px;
@@ -976,6 +1010,53 @@
   #dlMini .dlm-row2 .dlm-act{ margin-left:auto; color:var(--t-8A7E66); }
   #dlMini .dlm-row2 .dlm-act + .dlm-act{ margin-left:0; }
   .dlm-act:hover{ text-decoration:underline; }
+
+  /* 动作生成中：转圈 + 文案（不要再出现一片空白） */
+  .stageload{ position:absolute; inset:0; display:flex; flex-direction:column; gap:9px;
+              align-items:center; justify-content:center; color:var(--t-8A7E66); font-size:12.5px;
+              letter-spacing:.3px; cursor:default; }
+  .stageload .ldbar{ width:190px; height:5px; border-radius:3px; background:#E4DBC8;
+                     overflow:hidden; }
+  .stageload .ldbar i{ display:block; height:100%; width:0; border-radius:3px;
+                       background:#D9754A; transition:width .3s; }
+  .stageload .ldpct{ font-style:normal; font-size:11px; color:var(--t-9A927F); }
+  .ring{ width:26px; height:26px; border-radius:50%; border:2.5px solid #E4DBC8;
+         border-top-color:#D9754A; animation:nml-spin .9s linear infinite; }
+  @keyframes nml-spin{ to{ transform:rotate(360deg); } }
+
+  /* 右下角「本机资源初始化」小窗：和下载卡同一套观感，可点开看详情 */
+  #taskMini{ position:fixed; right:22px; bottom:22px; width:274px; padding:11px 13px;
+             background:var(--s-FCFAF6); border:1px solid var(--line); border-radius:11px;
+             box-shadow:0 6px 22px var(--sh11); cursor:pointer; z-index:61;
+             display:flex; flex-direction:column; gap:7px; }
+  #taskMini.hide{ display:none; }
+  #taskMini.up{ bottom:118px; }
+  #taskMini .tk-head{ display:flex; justify-content:space-between; align-items:baseline;
+                      font-size:11.5px; color:var(--t-5C5546); }
+  #taskMini .tk-head b{ font-weight:600; }
+  #taskMini .tk-sub{ font-size:10.5px; color:var(--t-9A927F); }
+  /* 详情弹窗（居中，遮罩，可点空白关掉） */
+  #taskPop{ position:fixed; inset:0; z-index:220; background:rgba(28,25,20,.38);
+            display:flex; align-items:center; justify-content:center; backdrop-filter:blur(2px); }
+  #taskPop.hide{ display:none; }
+  #taskPop .tpop{ width:min(560px, 86vw); max-height:76vh; overflow:auto; background:var(--s-FCFAF6);
+                  border:1px solid var(--line); border-radius:14px; padding:18px 20px 20px;
+                  box-shadow:0 22px 60px var(--sh22); }
+  #taskPop .tpop-h{ display:flex; justify-content:space-between; align-items:center;
+                    font-size:14.5px; color:var(--ink); margin-bottom:4px; }
+  #taskPop .tpop-h em{ font-style:normal; cursor:pointer; color:var(--dim); font-size:16px; padding:2px 4px; }
+  #taskPop .tpop-sub{ font-size:11.5px; color:var(--dim); margin-bottom:14px; }
+  #taskPop .tp-row{ padding:11px 0; border-top:1px solid var(--line); }
+  #taskPop .tp-top{ display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink); }
+  #taskPop .tp-top b{ font-weight:600; }
+  #taskPop .tp-bar{ height:6px; border-radius:3px; background:var(--s-EAE4D6); overflow:hidden; margin:7px 0 5px; }
+  #taskPop .tp-bar i{ display:block; height:100%; background:var(--s-8FA98A); transition:width .25s; }
+  #taskPop .tp-note{ font-size:11px; color:var(--t-8A7E66); line-height:1.6; }
+  #taskMini .tk-row{ display:flex; flex-direction:column; gap:4px; }
+  #taskMini .tk-line{ display:flex; justify-content:space-between; font-size:10.5px; color:var(--t-7A7261); }
+  #taskMini .tk-bar{ height:4px; border-radius:2px; background:var(--s-EAE4D6); overflow:hidden; }
+  #taskMini .tk-bar i{ display:block; height:100%; width:0; background:var(--s-8FA98A); transition:width .25s; }
+  #taskMini .tk-more{ font-size:10px; color:var(--t-9A927F); }
   /* ── 深色 ── 只换调色板，不动布局；正文 11.2:1、次要 6.4:1、强调 5.4:1（过 WCAG AA） */
   [data-theme="dark"]{
     color-scheme: dark;
@@ -1230,12 +1311,19 @@
                        border:1px dashed var(--line); border-radius:14px;
                        color:var(--dim); font-size:13px; line-height:1.9; text-align:center; }
   /* 字幕：上下两行 + 左侧强调条（横排无论怎么调都有空隙，竖排最紧凑）*/
+  .bust .bustgo{ position:static; align-self:center; margin:0 0 0 12px;
+                 border:0; border-radius:8px; padding:5px 11px; cursor:pointer;
+                 background:rgba(255,255,255,.16); color:#fff; font-size:12px; white-space:nowrap; }
+  .bust .bustgo:hover{ background:rgba(255,255,255,.26); }
   .bust .bcap{ display:flex; align-items:stretch; gap:10px; padding:6px 16px 7px 0;
                border-radius:10px; background:rgba(18,16,14,.52);
                border:1px solid rgba(255,255,255,.10);
                box-shadow:0 8px 24px rgba(0,0,0,.26); backdrop-filter:blur(10px) saturate(1.05); }
   .bust .bcap .bar{ width:3px; border-radius:0 2px 2px 0; background:var(--ac); }
-  .bust .bcap .txt{ display:flex; flex-direction:column; line-height:1.22; padding-left:1px; }
+  /* 角色名/皮肤名在字幕条里居中：按钮绝对定位，左右留等宽空位，中线才不歪 */
+  .bust .bcap{ position:relative; }
+  .bust .bcap .txt{ display:flex; flex-direction:column; align-items:flex-start; text-align:left;
+                    line-height:1.22; padding:0 2px 0 1px; }
   .bust .bcap .cn{ color:rgba(255,255,255,.55); font-size:10.5px; letter-spacing:.7px; }
   .bust .bcap .sn{ color:#fff; font-size:14px; font-weight:700; letter-spacing:.3px; }
   .bust .bst{ color:rgba(58,52,43,.55); font-size:12.5px; text-align:center; max-width:80vw; }
@@ -1250,6 +1338,9 @@
               color:rgba(58,52,43,.55); cursor:pointer; z-index:80; }
   .bust .brs:hover{ background:rgba(58,52,43,.08); color:rgba(58,52,43,.85); }
   .bust .brs svg{ width:18px; height:18px; display:block; }
+  [data-theme="dark"] .bust .brs{ color:rgba(240,238,230,.60); }
+  [data-theme="dark"] .bust .brs:hover{ background:rgba(255,255,255,.10); color:rgba(240,238,230,.90); }
+  /* 立绘/CG 滚轮缩放 + 放大后拖动；1x 时不产生任何变换，保持原样 */
   .bust img{ user-select:none; -webkit-user-drag:none; touch-action:none; cursor:zoom-in; }
   .bust img.bzoom{ cursor:grab; will-change:transform; }
   .bust img.bzoom.grabbing{ cursor:grabbing; }
@@ -1267,8 +1358,6 @@
   [data-theme="dark"] .bust .bcap .cn{ color:rgba(255,255,255,.60); }
   [data-theme="dark"] .bust .bst,
   [data-theme="dark"] .bust .bx{ color:rgba(240,238,230,.60); }
-  [data-theme="dark"] .bust .brs{ color:rgba(240,238,230,.60); }
-  [data-theme="dark"] .bust .brs:hover{ background:rgba(255,255,255,.10); color:rgba(240,238,230,.90); }
   .chip.sk{ cursor:pointer; }
   .chip.sk:hover{ filter:brightness(.97); transform:translateY(-1px); }
   /* ── 评分并排对比 ─────────────────────────────── */
@@ -1331,7 +1420,78 @@
   [data-theme="dark"] .gg.gC{ background:#33302B; color:#B9B1A3; }
   [data-theme="dark"] .gg.gD{ background:#3A2A25; color:#D8A99B; }
   .cmtab .cmv{ font-variant-numeric:tabular-nums; color:var(--ink); }
-    font-variant-numeric:tabular-nums; }
+
+/* ── 演出中心（beta）：皮肤 → 立绘 / 小人动作 / 战斗演出 ── */
+#p-show .showhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+#p-show .showwho{display:flex;align-items:center;gap:12px;position:relative}
+#p-show .showava{width:64px;height:64px;border-radius:50%;object-fit:cover;
+                  background:var(--s-E9E3D6);border:1px solid var(--b-E5DDCB)}
+#p-show .showheroBtn{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;
+                     cursor:pointer;color:var(--ink);font:inherit}
+#p-show .showheroBtn b{font-size:27px;font-weight:700;letter-spacing:.5px}
+#p-show .showheroBtn .caret{font-style:normal;color:var(--dim);font-size:18px;transition:transform .15s}
+#p-show .showheroBtn.open .caret{transform:rotate(180deg)}
+#p-show .showheroMenu{position:absolute;z-index:30;top:calc(100% + 8px);left:0;width:300px;max-height:430px;
+                       overflow:auto;background:var(--card);border:1px solid var(--b-E5DDCB);border-radius:12px;
+                       box-shadow:0 14px 30px rgba(74,58,42,.18);padding:8px}
+#p-show .showheroMenu.hide{display:none}
+#p-show .heroitem{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;cursor:pointer;font-size:14px}
+#p-show .heroitem:hover{background:var(--s-F5F1E7)}
+#p-show .heroitem.on{background:var(--s-E9E3D6)}
+#p-show .heroitem img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--s-E9E3D6)}
+#p-show .heroitem i{margin-left:auto;color:var(--dim);font-style:normal;font-size:12px}
+#p-show .hsearch{position:sticky;top:0;z-index:2;padding:2px 2px 8px;background:var(--card)}
+#p-show .hsearch input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--b-E5DDCB);
+                        border-radius:8px;background:var(--s-FFFDF8);color:var(--ink);
+                        font:inherit;font-size:13px;outline:none}
+#p-show .hsearch input:focus{border-color:#D9754A}
+#p-show .hname{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+#p-show .hname b{font-weight:600;font-size:14px}
+#p-show .hname em{font-style:normal;font-size:11px;color:var(--dim);
+                   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#p-show .heroempty{padding:14px 10px;font-size:12.5px;color:var(--dim);text-align:center}
+#p-show .showback{background:none;border:0;padding:2px 0 2px 6px;cursor:pointer;
+                   color:var(--dim);font-size:12.5px}
+#p-show .showback:hover{color:var(--ink);text-decoration:underline}
+#p-show .sktabrow{border-bottom:1px solid var(--b-E5DDCB);padding-bottom:7px;margin-bottom:10px}
+#p-show .sktabs{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--s-EDE7DA);
+                padding:2px;border-radius:8px;max-width:100%}
+#p-show .sktab{padding:6px 14px;border-radius:7px;border:0;background:transparent;
+                color:var(--t-8C8270);font-size:13.5px;cursor:pointer;
+                transition:color .15s,background .15s}
+#p-show .sktab:hover{color:var(--t-B4633A)}
+#p-show .sktab.act{background:var(--s-FFFDF8);color:var(--t-B4633A);font-weight:600;
+                    box-shadow:0 1px 2px var(--sh10)}
+#p-show .showbody{display:flex;gap:16px;align-items:flex-start}
+#p-show .showstagewrap{position:relative;flex:1 1 auto;min-width:0;display:flex}
+#p-show .stage{position:relative;flex:1 1 auto;min-width:0;background:transparent;border-radius:14px;display:flex;
+               align-items:center;justify-content:center;min-height:0;overflow:hidden;
+               padding-bottom:40px;box-sizing:border-box}
+#p-show .stage img,#p-show .stage video{max-width:100%;max-height:100%;display:block;transition:opacity .18s}
+#p-show .stage video.showvideo{object-fit:contain;background:transparent}
+#p-show .stage canvas.showcanvas{max-width:100%;max-height:100%;display:block}
+#p-show .stage .ph{color:#8A8175;font-size:13px;padding:0 18px;text-align:center;line-height:1.7}
+#p-show .stagelab{position:absolute;left:14px;bottom:12px;color:#E8DFCF;font-size:12px;background:rgba(0,0,0,.5);padding:3px 9px;border-radius:8px;z-index:3}
+#p-show .showctl{position:absolute;right:14px;bottom:7px;display:flex;align-items:center;gap:8px;z-index:4}
+#p-show .showtool{width:32px;height:32px;display:flex;align-items:center;justify-content:center;padding:0;
+                  border:1px solid var(--b-E5DDCB);border-radius:9px;background:var(--card);color:var(--dim);
+                  cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+#p-show .showtool:hover:not([disabled]){border-color:#D9754A;color:var(--t-B4633A);background:var(--s-FFFDF8)}
+#p-show .showtool[disabled]{opacity:.38;cursor:default}
+#p-show .showtool svg{width:16px;height:16px;display:block}
+#p-show .showtool .ic-play{display:none}
+#p-show .showtool.paused .ic-pause{display:none}
+#p-show .showtool.paused .ic-play{display:block}
+#p-show .showfreeze{position:absolute;pointer-events:none;z-index:2;display:block}
+#p-show .strip{flex:0 0 330px;max-height:560px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+#p-show .sitem{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:9px;border:1px solid var(--b-E5DDCB);background:var(--card);cursor:pointer;font-size:12px}
+#p-show .sitem:hover{filter:brightness(.98)}
+#p-show .sitem.on{border-color:#D9754A;box-shadow:inset 0 0 0 1px #D9754A}
+#p-show .sitem b{flex:0 0 24px;color:var(--dim);font-weight:500;font-size:11px}
+#p-show .artgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+#p-show .artgrid figure{margin:0;background:var(--card);border:1px solid var(--b-E5DDCB);border-radius:12px;overflow:hidden}
+#p-show .artgrid img{width:100%;display:block;cursor:zoom-in}
+#p-show .artgrid figcaption{padding:6px 10px;font-size:12px;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -1346,6 +1506,18 @@
     </div>
   </div>
 </div>
+<div id="taskPop" class="hide" onclick="taskPopClose(event)" oncontextmenu="taskPopClose(event, true); return false;">
+  <div class="tpop" onclick="event.stopPropagation()">
+    <div class="tpop-h"><b>本机资源初始化</b><em onclick="taskPopClose()">✕</em></div>
+    <div class="tpop-sub">头像 / 立绘 / 小人动作三套索引的后台进度</div>
+    <div id="tpopBody"></div>
+  </div>
+</div>
+<div id="taskMini" class="hide" onclick="taskToggle()">
+  <div class="tk-head"><b>本机资源初始化</b><span id="tkAll">0%</span></div>
+  <div class="tk-sub" id="tkHint"></div>
+  <div id="tkRows"></div>
+</div>
 <div id="dlMini" class="hide" onclick="openUpdate()">
   <div class="dlm-row"><b id="dlmTitle">正在下载更新</b><span id="dlmPct">0%</span></div>
   <div class="dlm-bar"><i id="dlmBar"></i></div>
@@ -1354,6 +1526,13 @@
     <span class="dlm-act" id="dlmCancel" onclick="event.stopPropagation();cancelDownload()">取消</span>
   </div>
 </div>
+<div id="shotPop" class="modal hide" onclick="if(event.target===this)closeShotPop()">
+  <div class="shotpopbox">
+    <button class="shotpopx" onclick="closeShotPop()" aria-label="关闭">✕</button>
+    <img id="shotPopImg" alt="展示图预览">
+  </div>
+</div>
+
 <div id="upd" class="modal hide" onclick="if(event.target===this)closeUpdate()">
   <div class="mbox" style="width:560px">
     <div class="upd-head"><div class="mtitle" id="updTitle">检查更新</div><button class="mx" onclick="closeUpdate()" title="关闭">✕</button></div>
@@ -1426,6 +1605,7 @@
     <div class="nav lock" id="navMatch" data-p="match">最近对局</div>
     <div class="nav" id="navQuery" data-p="query">复盘查询</div>
     <div class="nav lock" id="navSkin" data-p="skin">我的皮肤</div>
+    <div class="nav" id="navShow" data-p="show">演出中心</div>
     <div class="nav lock" id="navExport" data-p="export">档案导出</div>
     <div id="who">
       <button class="logout" id="btnLogout" style="display:none" onclick="logout()">退出登录</button>
@@ -1489,8 +1669,8 @@
         <div class="boxhead">
           <h3>角色使用排行</h3>
           <div class="shotbtns">
-            <button class="shotbtn" title="复制为图片" onclick="shotCopy(this,'heroes')"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>
-            <button class="shotbtn" title="保存为图片" onclick="shotSave(this,'heroes')"><svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg></button>
+            <button class="shotbtn with-label" title="复制展示图" onclick="shotCopy(this,'heroes')"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>复制展示图</span></button>
+            <button class="shotbtn with-label" title="保存展示图" onclick="shotSave(this,'heroes')"><svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg><span>保存展示图</span></button>
           </div>
         </div>
         <table>
@@ -1552,6 +1732,37 @@
       <div class="box"><div id="skinList"></div></div>
     </div>
 
+
+    <div class="pane" id="p-show">
+      <div class="showhead">
+        <div class="showwho">
+          <img class="showava" id="showAva" alt="">
+          <button class="showheroBtn" id="showHeroBtn" onclick="showHeroMenu(event)">
+            <b id="showHeroName">—</b><i class="caret">▾</i>
+          </button>
+          <button class="showback" id="showBack" style="display:none" onclick="showBackToSkin()">← 返回我的皮肤页面</button>
+          <div class="showheroMenu hide" id="showHeroMenu"></div>
+        </div>
+      </div>
+      <div class="sktabrow"><div class="chips sktabs" id="showSkins"></div></div>
+      <div class="showbody" id="showBody">
+        <div class="showstagewrap">
+          <div class="stage" id="showStage"><span class="ph">选一套皮肤开始播放</span></div>
+          <div class="showctl" id="showTools">
+            <button class="showtool" id="showPause" type="button" onclick="showTogglePause()" title="暂停" aria-label="暂停" disabled>
+              <svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+              <svg class="ic-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.4v13.2c0 .8.9 1.3 1.6.9l10.2-6.6c.7-.4.7-1.4 0-1.8L9.6 4.5c-.7-.4-1.6.1-1.6.9Z"></path></svg>
+            </button>
+            <button class="showtool" id="showSave" type="button" onclick="showSaveGif()" title="保存 GIF" aria-label="保存 GIF" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"></path><path d="m7 11 5 5 5-5"></path><path d="M4 20h16"></path></svg>
+            </button>
+          </div>
+        </div>
+        <div class="strip" id="showStrip"></div>
+      </div>
+      <div class="savemsg" id="showMsg"></div>
+    </div>
+
     <div class="pane" id="p-export">
       <h2>档案导出</h2>
       <div class="actions" style="margin-top:16px">
@@ -1583,7 +1794,9 @@ function nav(p){
   syncStabThumb();          // 面板刚显示出来才有尺寸，必须在这儿补算
 }
 document.querySelectorAll('.nav').forEach(e=>e.onclick=()=>{
-  if(!e.classList.contains('lock')) nav(e.dataset.p); });
+  if(e.classList.contains('lock')) return;
+  if(e.dataset.p === 'show'){ window.openShow(); return; }   // 独立进入：重置到第一位角色
+  nav(e.dataset.p); });
 
 // ── 选中框滑动 ──
 //  位置按当前 .on 元素的 offsetTop / offsetLeft 算（#side 与 .stabs 是定位祖先）。
@@ -1613,7 +1826,7 @@ if(window.ResizeObserver){          // 开机显示 / 窗口缩放 / 字体加�
   if(_w) new ResizeObserver(syncStabThumb).observe(_w);
 }
 window.addEventListener('resize', ()=>{ syncNavInd(); syncStabThumb(); });
-window.addEventListener('load', ()=>{ syncNavInd(); syncStabThumb(); syncThemeBtn(); });
+window.addEventListener('load', ()=>{ syncNavInd(); syncStabThumb(); syncThemeBtn(); try{ startTaskPoll(); }catch(e){} });
 // 首次进入就得把图标画出来（否则按钮是个空盒子，看着像没有）
 try{ syncThemeBtn(); }catch(e){}
 
@@ -2220,9 +2433,9 @@ window.paintHeroes = () => {
           </div>
         </div>
       </td>
-      <td class="num">${h.n||'—'}</td>
-      <td class="num"><span class="qv">${h.w||'—'}${h.stale?STALE2:''}</span></td>
-      <td class="num"><span class="qv">${h.n?(100*h.w/h.n).toFixed(2)+'%':'—'}${h.stale?STALE2:''}</span></td>
+      <td class="num stat-n">${h.n||'—'}</td>
+      <td class="num stat-w"><span class="qv">${h.w||'—'}${h.stale?STALE2:''}</span></td>
+      <td class="num stat-rate${h.n ? ((100*h.w/h.n)>=94 ? ' hi' : '') : ' none'}"><span class="qv">${h.n?(100*h.w/h.n).toFixed(2)+'%':'—'}${h.stale?STALE2:''}</span></td>
       <td class="num">${Number.isFinite(h.lv)?h.lv:'—'}</td>
       <td class="num">${h.owned===false?'—':(h.brk==='已激发'?'<span class="tag pur">已激发</span>':(h.brk==='未开放'?'<span class="tag off">问了吗</span>':'<span class="tag">未</span>'))}</td>
     </tr>`).join('') || '<tr><td colspan="6" class="empty">暂无数据</td></tr>';
@@ -2246,6 +2459,7 @@ window.skDir = () => {
 };
 function renderSkins(d){
   const sk = d.skins || {list:[],named:0,bond:0,sum:0};
+  window.__skins = sk;   // 演出中心的角色/皮肤选择器要用
   const el = document.getElementById('skinSub');
   if(el) el.innerHTML = `共 <b>${sk.sum}</b>/${sk.sk_total} 套　·　拥有角色 <b>${sk.hero_have}</b>/${sk.hero_total} 位　·　缔结契约 <b>${sk.contract}</b> 位`;
   const box = document.getElementById('skinList');
@@ -2269,6 +2483,907 @@ function renderSkins(d){
   syncStabThumb();
   sbtnPaint('skb_dir', s.dir === 'asc' ? 'asc' : 'desc');
 }
+
+// ── 演出中心（beta）：小人动画 ──
+//   独立页面：选角色 → 切皮肤 → 看这套皮肤的 21 段动作。
+//   从皮肤立绘弹窗点「查看小人动画」跳进来时，多给一个「返回立绘」。
+//   素材由 astral/showcase.py 的本地服务提供，路径不写死。
+window.__show = window.__show || { hid:0, seq:1, hero:'', skin:'', anims:[], idx:0, fromBust:false, paused:false, currentKey:'', player:null };
+// 本地转义：window.__esc 只在 render() 里赋值，未登录/未渲染时不存在
+window.__showEsc = window.__showEsc || (v => String(v == null ? '' : v)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
+
+window.openShow = async (opt) => {
+  // 进演出中心就先后台检查 ffmpeg；下载不阻塞页面
+  try{ window.pywebview.api.showcase_ffmpeg(true); }catch(e){}
+  opt = opt || {};
+  const st = window.__show;
+  if(opt.hero){
+    st.hid = Number(opt.hid || 0);
+    st.seq = Number(opt.seq || 1);
+    st.hero = opt.hero;
+    st.skin = opt.skin || '';
+  }else{
+    // 独立进入：不保留上次浏览过的角色
+    st.hid = 0; st.seq = 1; st.hero = ''; st.skin = '';
+  }
+  st.fromBust = !!opt.fromBust;
+  const ns = document.getElementById('navShow');
+  if(ns) ns.classList.remove('lock');
+  nav('show');
+  // 进页面先把角色下拉收起来，免得盖住皮肤页签
+  const hm = document.getElementById('showHeroMenu');
+  if(hm) hm.classList.add('hide');
+  const hb = document.getElementById('showHeroBtn');
+  if(hb) hb.classList.remove('open');
+  setTimeout(() => { try{ window.showFit(); }catch(e){} }, 30);
+  const back = document.getElementById('showBack');
+  if(back) back.style.display = st.fromBust ? '' : 'none';
+  await showBuildPicker();
+  if(st.hero && st.skin) await showLoadSkin();
+  else await showPickFirst();
+};
+
+// 头部：头像 + 名字；皮肤页签单独一行
+window.showBuildPicker = async () => {
+  const st = window.__show;
+  const sk = window.__skins;
+  const ava = document.getElementById('showAva');
+  const nameEl = document.getElementById('showHeroName');
+  const chips = document.getElementById('showSkins');
+  if(!sk || !sk.list || !sk.list.length){
+    if(nameEl) nameEl.textContent = '—';
+    if(chips) chips.innerHTML = '<span class="empty">登录并打开「我的皮肤」后才有皮肤列表</span>';
+    return;
+  }
+  if(!Object.keys(AV).length){ try{ await loadAvatars(); }catch(e){} }
+  const hero = sk.list.find(h => h.name === st.hero) || sk.list[0];
+  if(ava) ava.src = AV[String(hero.id)] || phAv();
+  if(nameEl) nameEl.textContent = hero.name;
+  if(chips){
+    chips.innerHTML = hero.skins.map(x => {
+      const act = (x.name === st.skin) ? ' act' : '';
+      return '<span class="sktab' + act + '" data-nm="' + window.__showEsc(x.name)
+           + '" data-seq="' + (x.seq || 1) + '" onclick="showPickSkin(this)">'
+           + window.__showEsc(x.name) + '</span>';
+    }).join('') || '<span class="empty">这套皮肤没有记录</span>';
+  }
+  showBuildMenu();
+};
+
+// 角色下拉：带头像的浮层
+window.showBuildMenu = () => {
+  const box = document.getElementById('showHeroMenu');
+  const sk = window.__skins;
+  if(!box || !sk || !sk.list) return;
+  box.innerHTML = '<div class="hsearch"><input id="showHeroSearch" type="text" autocomplete="off" '
+                + 'placeholder="搜索角色名 / 称号" oninput="showFilterHeroes()"></div>'
+                + '<div id="showHeroList"></div>';
+  window.showFilterHeroes();
+};
+
+// 角色编号升序；Z3000 这类非数字编号排在最后，再按名字
+window.showSortedHeroes = () => {
+  const sk = window.__skins;
+  const list = (sk && sk.list ? sk.list.slice() : []);
+  return list.sort((a, b) => {
+    const na = Number(a.id), nb = Number(b.id);
+    const fa = Number.isFinite(na), fb = Number.isFinite(nb);
+    if(fa && fb && na !== nb) return na - nb;
+    if(fa !== fb) return fa ? -1 : 1;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hans-CN');
+  });
+};
+
+// 部分匹配 + 字符顺序模糊匹配（中文没有空格也能按字顺命中）
+window.showFuzzyHit = (text, q) => {
+  const s = String(text || '').toLowerCase();
+  if(!q) return true;
+  if(s.indexOf(q) >= 0) return true;
+  let i = 0;
+  for(const ch of q){
+    i = s.indexOf(ch, i);
+    if(i < 0) return false;
+    i += 1;
+  }
+  return true;
+};
+
+window.showFilterHeroes = () => {
+  const box = document.getElementById('showHeroList');
+  if(!box) return;
+  const inp = document.getElementById('showHeroSearch');
+  const q = String((inp && inp.value) || '').trim().toLowerCase();
+  const st = window.__show || {};
+  const esc = window.__showEsc || (v => String(v == null ? '' : v));
+  const list = window.showSortedHeroes().filter(h =>
+    window.showFuzzyHit(h.name, q) || window.showFuzzyHit(h.title, q));
+  box.innerHTML = list.map(h =>
+    '<div class="heroitem' + (h.name === st.hero ? ' on' : '') + '" data-name="' + esc(h.name)
+    + '" onclick="showPickHero(this.dataset.name)">'
+    + '<img src="' + (AV[String(h.id)] || phAv()) + '" alt="">'
+    + '<span class="hname"><b>' + esc(h.name) + '</b>'
+    + (h.title ? '<em>' + esc(h.title) + '</em>' : '') + '</span>'
+    + '<i>' + h.skins.length + '</i></div>').join('')
+    || '<div class="heroempty">没有匹配的角色</div>';
+};
+
+window.showHeroMenu = (ev) => {
+  if(ev) ev.stopPropagation();
+  const box = document.getElementById('showHeroMenu');
+  const btn = document.getElementById('showHeroBtn');
+  if(!box) return;
+  const willOpen = box.classList.contains('hide');
+  box.classList.toggle('hide', !willOpen);
+  if(btn) btn.classList.toggle('open', willOpen);
+};
+
+document.addEventListener('click', (e) => {
+  const box = document.getElementById('showHeroMenu');
+  const btn = document.getElementById('showHeroBtn');
+  if(!box || box.classList.contains('hide')) return;
+  if((box.contains(e.target)) || (btn && btn.contains(e.target))) return;
+  box.classList.add('hide');
+  if(btn) btn.classList.remove('open');
+});
+
+window.showPickHero = (name) => {
+  const st = window.__show;
+  const sk = window.__skins;
+  const hero = sk && sk.list ? sk.list.find(h => h.name === name) : null;
+  if(!hero) return;
+  st.hero = hero.name;
+  st.hid = Number(hero.id || 0);
+  st.skin = hero.skins.length ? hero.skins[0].name : '';
+  st.seq = hero.skins.length ? (hero.skins[0].seq || 1) : 1;
+  // 明确关掉，不要用 toggle（已关时 toggle 会把它打开）
+  const hm = document.getElementById('showHeroMenu');
+  if(hm) hm.classList.add('hide');
+  const hb = document.getElementById('showHeroBtn');
+  if(hb) hb.classList.remove('open');
+  showBuildPicker().then(showLoadSkin);
+};
+
+window.showPickSkin = (el) => {
+  const st = window.__show;
+  st.skin = el.dataset.nm || '';
+  st.seq = Number(el.dataset.seq || 1);
+  document.querySelectorAll('#showSkins .sktab').forEach(e => e.classList.toggle('act', e === el));
+  showLoadSkin();
+};
+
+window.showPickFirst = async () => {
+  const sk = window.__skins;
+  // 跟「我的皮肤」默认排序一致：按角色编号升序的第一位
+  const list = (sk && sk.list ? sk.list.slice() : []).sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+  const hero = list.length ? list[0] : null;
+  if(!hero){
+    const stage = document.getElementById('showStage');
+    if(stage) stage.innerHTML = '<span class="ph">还没有皮肤数据<br>先去「我的皮肤」登录一次</span>';
+    return;
+  }
+  window.showPickHero(hero.name);
+};
+
+window.showLoadSkin = async () => {
+  const st = window.__show;
+  const sub = document.getElementById('showSub');
+  const stage = document.getElementById('showStage');
+  const strip = document.getElementById('showStrip');
+  if(!st.hero || !st.skin) return;
+  // 皮肤切换要防竞态：慢请求晚到不能覆盖后点的那套
+  const token = st.__loadToken = (st.__loadToken || 0) + 1;
+  if(st.__retryTimer){ clearTimeout(st.__retryTimer); st.__retryTimer = null; }
+  st.__prefetched = false;
+  st.__imgStartedAt = 0;
+  if(window.showPauseClear) window.showPauseClear();
+  if(window.showToolsSet) window.showToolsSet(false, false);
+  try{ window.showFit(); }catch(e){}
+  if(sub) sub.textContent = st.skin + ' · 正在读取动作…';
+  // 切角色/皮肤时立刻给反馈：旧小人压暗 + 转圈，别让画面停在上一个角色上干等
+  if(stage){
+    let ld = stage.querySelector('#stageLoad');
+    if(!ld){
+      ld = document.createElement('div');
+      ld.id = 'stageLoad';
+      ld.className = 'stageload';
+      stage.appendChild(ld);
+    }
+    ld.style.display = 'flex';
+    ld.onclick = null;
+    ld.innerHTML = '<i class="ring"></i><span>正在读取动作…</span>';
+    const old = stage.querySelector('#showImg');
+    if(old) old.style.opacity = '.35';
+  }
+  // 不清空舞台/列表：旧素材先留着，新数据到了再换，避免整片闪一下
+  if(stage && !stage.querySelector('img') && !stage.querySelector('#stageLoad'))
+    stage.innerHTML = '<span class="ph">正在读取动作…</span>';
+  try{
+    const d = await window.pywebview.api.showcase_skin(st.hero, st.skin);
+    if(token !== st.__loadToken) return;
+    if(d && d.building){
+      const msg = d.msg || '正在更新小人索引…';
+      st.__retryTimer = setTimeout(() => {
+        if(token === st.__loadToken) window.showLoadSkin();
+      }, 1800);
+      if(sub) sub.textContent = st.skin + ' · ' + msg;
+      if(strip) strip.innerHTML = '<div class="showempty">' + window.__showEsc(msg) + '</div>';
+      if(stage){
+        let ld = stage.querySelector('#stageLoad');
+        if(!ld){
+          ld = document.createElement('div');
+          ld.id = 'stageLoad';
+          ld.className = 'stageload';
+          stage.appendChild(ld);
+        }
+        ld.style.display = 'flex';
+        ld.onclick = null;
+        ld.innerHTML = '<i class="ring"></i><span>' + window.__showEsc(msg) + '</span>';
+      }
+      return;
+    }
+    if(!d || !d.ok){
+      const msg = (d && d.msg) || '这套皮肤还没有小人动作素材';
+      st.anims = [];
+      if(sub) sub.textContent = st.skin;
+      if(strip) strip.innerHTML = '<div class="showempty">' + window.__showEsc(msg) + '</div>';
+      if(window.showToolsSet) window.showToolsSet(false, false);
+      if(stage){
+        stage.style.minHeight = '240px';
+        stage.innerHTML = '<span class="ph">' + window.__showEsc(msg) + '</span>';
+      }
+      return;
+    }
+    st.anims = d.anims || [];
+    if(stage) stage.style.minHeight = '';
+    if(sub) sub.textContent = st.skin + ' · ' + st.anims.length + ' 段动作';
+    showStrip();
+    // 战斗演出索引可能还在后台建；不要因此让这套皮肤的演出项永久缺失。
+    if(d.fight_building && !st.anims.some(x => x.fight)){
+      st.__retryTimer = setTimeout(() => {
+        if(token === st.__loadToken) window.showLoadSkin();
+      }, 1800);
+    }
+  }catch(e){
+    if(token !== st.__loadToken) return;
+    if(sub) sub.textContent = '读取失败：' + (e && e.message ? e.message : e);
+    if(stage) stage.innerHTML = '<span class="ph">读取失败</span>';
+    if(window.showToolsSet) window.showToolsSet(false, false);
+  }
+};
+
+// 右下角 GIF 工具：暂停 / 保存。按钮放在舞台下方的独立工具条里，不压住画面。
+window.showToolsSet = (ok, paused) => {
+  const p = document.getElementById('showPause');
+  const s = document.getElementById('showSave');
+  if(p){
+    p.disabled = !ok;
+    p.classList.toggle('paused', !!paused);
+    p.title = paused ? '继续播放' : '暂停';
+    p.setAttribute('aria-label', paused ? '继续播放' : '暂停');
+  }
+  if(s) s.disabled = !ok;
+};
+window.showShowMsg = (text) => {
+  const m = document.getElementById('showMsg');
+  if(m) m.textContent = text || '';
+};
+window.showPauseClear = () => {
+  const st = window.__show || {};
+  if(st.player){
+    if(st.player.raf) cancelAnimationFrame(st.player.raf);
+    if(st.player.canvas && st.player.canvas.parentNode) st.player.canvas.parentNode.removeChild(st.player.canvas);
+    st.player = null;
+  }
+  if(st.videoEl){
+    try{ st.videoEl.pause(); }catch(e){}
+    if(st.videoEl.parentNode) st.videoEl.parentNode.removeChild(st.videoEl);
+    st.videoEl = null;
+  }
+  st.paused = false;
+  st.__pauseElapsed = 0;
+  st.__playerPromise = null;
+  const stage = document.getElementById('showStage');
+  if(stage) stage.querySelectorAll('.showfreeze, .showcanvas, .showvideo, #showVideo').forEach(e => e.remove());
+  const img = document.getElementById('showImg');
+  if(img){ img.style.visibility = ''; img.style.display = ''; }
+  const b = document.getElementById('showPause');
+  if(b){
+    b.classList.remove('paused');
+    b.title = '暂停';
+    b.setAttribute('aria-label', '暂停');
+  }
+};
+
+// 逐帧 canvas 播放器：暂停就停 RAF，恢复从同一帧继续，不依赖原 GIF 的隐藏时间轴。
+window.showPlayerAt = (durations, total, elapsed) => {
+  const t = ((Number(elapsed) || 0) % total + total) % total;
+  let acc = 0;
+  for(let i = 0; i < durations.length; i++){
+    const d = Math.max(1, durations[i] || 0);
+    if(t < acc + d) return { i: i, at: acc };
+    acc += d;
+  }
+  return { i: 0, at: 0 };
+};
+window.showPlayerDraw = (p, i) => {
+  if(!p || !p.ctx || !p.images[i]) return;
+  p.ctx.clearRect(0, 0, p.canvas.width, p.canvas.height);
+  p.ctx.drawImage(p.images[i], 0, 0, p.canvas.width, p.canvas.height);
+  p.idx = i;
+};
+window.showPlayerRun = (p) => {
+  if(!p) return;
+  if(p.raf) cancelAnimationFrame(p.raf);
+  p.paused = false;
+  const tick = (now) => {
+    if(!p || p.paused || !window.__show || window.__show.player !== p) return;
+    p.elapsed = ((now - p.startedAt) % p.total + p.total) % p.total;
+    const hit = window.showPlayerAt(p.durations, p.total, p.elapsed);
+    if(hit.i !== p.idx) window.showPlayerDraw(p, hit.i);
+    p.raf = requestAnimationFrame(tick);
+  };
+  p.raf = requestAnimationFrame(tick);
+};
+window.showPlayerStart = (p, elapsed) => {
+  if(!p || !p.total) return;
+  p.elapsed = ((Number(elapsed) || 0) % p.total + p.total) % p.total;
+  p.startedAt = performance.now() - p.elapsed;
+  const hit = window.showPlayerAt(p.durations, p.total, p.elapsed);
+  window.showPlayerDraw(p, hit.i);
+  window.showPlayerRun(p);
+};
+window.showPlayerPause = (p) => {
+  if(!p) return;
+  p.elapsed = ((performance.now() - p.startedAt) % p.total + p.total) % p.total;
+  p.paused = true;
+  if(p.raf) cancelAnimationFrame(p.raf);
+  p.raf = 0;
+  const hit = window.showPlayerAt(p.durations, p.total, p.elapsed);
+  window.showPlayerDraw(p, hit.i);
+};
+window.showBuildPlayer = async (hero, skin, anim, token) => {
+  const st = window.__show;
+  if(!st || !window.pywebview || !window.pywebview.api || !window.pywebview.api.showcase_frames) return;
+  try{
+    const d = await window.pywebview.api.showcase_frames(hero, skin, anim);
+    if(token !== st.__pickToken || st.currentKey !== anim) return;
+    if(!d || !d.ok || !d.frames || !d.frames.length) return;
+    const images = await Promise.all(d.frames.map(src => new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = reject;
+      im.src = src;
+    })));
+    if(token !== st.__pickToken || st.currentKey !== anim) return;
+    if(st.player){
+      if(st.player.raf) cancelAnimationFrame(st.player.raf);
+      if(st.player.canvas && st.player.canvas.parentNode) st.player.canvas.parentNode.removeChild(st.player.canvas);
+      st.player = null;
+    }
+    const stage = document.getElementById('showStage');
+    const img = document.getElementById('showImg');
+    if(!stage || !img) return;
+    const width = Number(d.width) || images[0].naturalWidth || 1;
+    const height = Number(d.height) || images[0].naturalHeight || 1;
+    const c = document.createElement('canvas');
+    c.id = 'showCanvas';
+    c.className = 'showcanvas';
+    c.width = width;
+    c.height = height;
+    const p = { canvas: c, ctx: c.getContext('2d'), images: images,
+                durations: d.durations || [], total: 0, idx: 0, elapsed: 0,
+                startedAt: 0, paused: false, raf: 0 };
+    p.total = p.durations.reduce((a, v) => a + Math.max(1, v || 0), 0);
+    if(!p.total) return;
+    st.player = p;
+    const wasPaused = !!st.paused;
+    const pauseAt = Number(st.__pauseElapsed) || 0;
+    stage.querySelectorAll('.showfreeze').forEach(e => e.remove());
+    stage.appendChild(c);
+    img.style.visibility = '';
+    img.style.display = 'none';
+    if(wasPaused){
+      p.elapsed = pauseAt % p.total;
+      p.paused = true;
+      const hit = window.showPlayerAt(p.durations, p.total, p.elapsed);
+      window.showPlayerDraw(p, hit.i);
+      st.paused = true;
+      const b = document.getElementById('showPause');
+      if(b){ b.classList.add('paused'); b.title = '继续播放'; b.setAttribute('aria-label', '继续播放'); }
+      window.showShowMsg('已暂停');
+    }else{
+      const elapsed = st.__imgStartedAt ? Date.now() - st.__imgStartedAt : 0;
+      window.showPlayerStart(p, elapsed);
+    }
+  }catch(e){
+    // 帧数据准备失败时保留原 GIF 播放和单帧兜底暂停
+  }
+};
+window.showTogglePause = async () => {
+  const st = window.__show || {};
+  const p = st.player;
+  const btn = document.getElementById('showPause');
+  if(st.videoEl){
+    const v = st.videoEl;
+    try{
+      if(v.paused){
+        await v.play();
+        st.paused = false;
+        if(btn){ btn.classList.remove('paused'); btn.title = '暂停'; btn.setAttribute('aria-label', '暂停'); }
+        window.showShowMsg('继续播放');
+      }else{
+        v.pause();
+        st.paused = true;
+        if(btn){ btn.classList.add('paused'); btn.title = '继续播放'; btn.setAttribute('aria-label', '继续播放'); }
+        window.showShowMsg('已暂停');
+      }
+    }catch(e){}
+    return;
+  }
+  if(p){
+    if(st.paused){
+      p.startedAt = performance.now() - p.elapsed;
+      window.showPlayerRun(p);
+      st.paused = false;
+      if(btn){ btn.classList.remove('paused'); btn.title = '暂停'; btn.setAttribute('aria-label', '暂停'); }
+      window.showShowMsg('继续播放');
+    }else{
+      window.showPlayerPause(p);
+      st.paused = true;
+      if(btn){ btn.classList.add('paused'); btn.title = '继续播放'; btn.setAttribute('aria-label', '继续播放'); }
+      window.showShowMsg('已暂停');
+    }
+    return;
+  }
+  if(st.paused){
+    // 帧播放器还在准备时，等它完成再从暂停帧恢复，宁可等一下也不要跳帧。
+    if(!st.player && st.__playerPromise){
+      const resumeBtn = document.getElementById('showPause');
+      if(resumeBtn) resumeBtn.disabled = true;
+      window.showShowMsg('正在准备播放器…');
+      try{ await st.__playerPromise; }catch(e){}
+      const np = st.player;
+      if(np){
+        np.startedAt = performance.now() - np.elapsed;
+        window.showPlayerRun(np);
+        st.paused = false;
+        if(resumeBtn){ resumeBtn.disabled = false; resumeBtn.classList.remove('paused'); resumeBtn.title = '暂停'; resumeBtn.setAttribute('aria-label', '暂停'); }
+        window.showShowMsg('继续播放');
+        return;
+      }
+      if(resumeBtn) resumeBtn.disabled = false;
+    }
+    window.showPauseClear(); window.showShowMsg('继续播放'); return;
+  }
+  const stage = document.getElementById('showStage');
+  const img = document.getElementById('showImg');
+  if(!stage || !img || !img.complete || !img.naturalWidth){
+    window.showShowMsg('动作还没加载好，稍等一下再暂停');
+    return;
+  }
+  const key = st.currentKey || '';
+  const token = st.__pickToken;
+  const started = st.__imgStartedAt || Date.now();
+  const elapsed = Math.max(0, Date.now() - started);
+  if(btn) btn.disabled = true;
+  window.showShowMsg('正在暂停…');
+  try{
+    if(!window.pywebview || !window.pywebview.api || !window.pywebview.api.showcase_frame){
+      window.showShowMsg('暂停接口还没准备好');
+      return;
+    }
+    const r = await window.pywebview.api.showcase_frame(st.hero, st.skin, key, elapsed);
+    if(token !== st.__pickToken || key !== st.currentKey) return;
+    if(!r || !r.ok || !r.frame){
+      window.showShowMsg((r && r.msg) || '暂停失败');
+      return;
+    }
+    const rect = img.getBoundingClientRect();
+    const sr = stage.getBoundingClientRect();
+    if(rect.width < 1 || rect.height < 1) return;
+    const f = document.createElement('img');
+    f.id = 'showFreeze';
+    f.className = 'showfreeze';
+    f.alt = '';
+    f.style.left = Math.round(rect.left - sr.left) + 'px';
+    f.style.top = Math.round(rect.top - sr.top) + 'px';
+    f.style.width = Math.round(rect.width) + 'px';
+    f.style.height = Math.round(rect.height) + 'px';
+    await new Promise((resolve, reject) => { f.onload = resolve; f.onerror = reject; f.src = r.frame; });
+    if(token !== st.__pickToken || key !== st.currentKey) return;
+    stage.querySelectorAll('.showfreeze').forEach(e => e.remove());
+    stage.appendChild(f);
+    img.style.visibility = 'hidden';
+    st.__pauseElapsed = elapsed;
+    st.paused = true;
+    if(btn){ btn.classList.add('paused'); btn.title = '继续播放'; btn.setAttribute('aria-label', '继续播放'); }
+    window.showShowMsg('已暂停');
+  }catch(e){
+    window.showShowMsg('暂停失败：' + (e && e.message ? e.message : e));
+  }finally{
+    if(btn) btn.disabled = !(img && img.complete && img.naturalWidth);
+  }
+};
+window.showSaveGif = async () => {
+  const st = window.__show || {};
+  const item = st.anims && st.anims[st.idx];
+  const key = (item && (item.key || item.label)) || st.currentKey || '';
+  const btn = document.getElementById('showSave');
+  if(!key){
+    window.showShowMsg('当前没有可保存的动作');
+    return;
+  }
+  if(item && item.video){
+    if(!window.pywebview || !window.pywebview.api || !window.pywebview.api.showcase_save_fight){
+      window.showShowMsg('保存接口还没准备好');
+      return;
+    }
+    if(btn) btn.disabled = true;
+    window.showShowMsg('正在保存战斗演出…');
+    try{
+      const r = await window.pywebview.api.showcase_save_fight(st.hero, st.skin, key);
+      if(r && r.ok) window.showShowMsg('已保存：' + (r.path || ''));
+      else window.showShowMsg((r && r.msg) || '保存失败');
+    }catch(e){
+      window.showShowMsg('保存失败：' + (e && e.message ? e.message : e));
+    }finally{
+      if(btn) btn.disabled = !(st.videoEl && !st.videoEl.error);
+    }
+    return;
+  }
+  if(!window.pywebview || !window.pywebview.api || !window.pywebview.api.showcase_save){
+    window.showShowMsg('保存接口还没准备好');
+    return;
+  }
+  if(btn) btn.disabled = true;
+  window.showShowMsg('正在保存 GIF…');
+  try{
+    const r = await window.pywebview.api.showcase_save(st.hero, st.skin, key);
+    if(r && r.ok) window.showShowMsg('已保存：' + (r.path || ''));
+    else window.showShowMsg((r && r.msg) || '保存失败');
+  }catch(e){
+    window.showShowMsg('保存失败：' + (e && e.message ? e.message : e));
+  }finally{
+    const img = document.getElementById('showImg');
+    if(btn) btn.disabled = !(img && img.complete && img.naturalWidth);
+  }
+};
+
+window.showStrip = () => {
+  const st = window.__show;
+  const strip = document.getElementById('showStrip');
+  if(!strip) return;
+  if(!st.anims.length){ strip.innerHTML = '<div class="showempty">没有素材</div>'; return; }
+  strip.innerHTML = st.anims.map((x, i) => {
+    const label = x.display || x.key || x.label || '';
+    const num = String(i + 1).padStart(2, '0');
+    return '<div class="sitem' + (i === st.idx ? ' on' : '') + (x.fight ? ' fight' : '') + '" data-i="' + i + '" onclick="showPick(' + i + ')">'
+         + '<b>' + num + '</b><span>' + window.__showEsc(label) + '</span></div>';
+  }).join('');
+  st.idx = 0;
+  showPick(0);
+};
+
+window.__loadPhase = {queued: '排队中', decode: '读取 Sprite', compose: '合成帧', save: '写入 GIF', done: '完成'};
+window.showLoadBar = (pct, phase) => {
+  const load = document.getElementById('stageLoad');
+  if(!load) return;
+  const p = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+  const ph = window.__loadPhase[phase] || '';
+  load.innerHTML = '<span>正在从游戏资源生成动作…</span>'
+    + '<div class="ldbar"><i style="width:' + p + '%"></i></div>'
+    + '<em class="ldpct">' + (ph ? ph + ' · ' : '') + p + '%</em>';
+};
+window.showStopGenPoll = () => {
+  const st = window.__show;
+  if(st && st.__genTimer){ clearInterval(st.__genTimer); st.__genTimer = 0; }
+};
+window.showStartGenPoll = (token, hero, skin, anim) => {
+  window.showStopGenPoll();
+  const tick = async () => {
+    const st = window.__show;
+    if(!st || token !== st.__pickToken){ window.showStopGenPoll(); return; }
+    try{
+      const s = await window.pywebview.api.showcase_gen_status(hero, skin, anim);
+      if(!st || token !== st.__pickToken) return;
+      if(s && s.phase && s.phase !== 'idle') window.showLoadBar(s.pct || 0, s.phase);
+    }catch(e){}
+  };
+  tick();
+  window.__show.__genTimer = setInterval(tick, 400);
+};
+
+window.showPick = (i, bust) => {
+  const st = window.__show;
+  const item = st.anims[i];
+  if(!item) return;
+  st.idx = i;
+  window.showPauseClear();
+  st.currentKey = item.key || item.label || '';
+  const display = item.display || item.key || item.label || '';
+  st.__imgStartedAt = 0;
+  window.showToolsSet(false, false);
+  document.querySelectorAll('#showStrip .sitem').forEach((e, k) => e.classList.toggle('on', k === i));
+  const stage = document.getElementById('showStage');
+  const strip = document.getElementById('showStrip');
+  if(!stage) return;
+  if(item.video){
+    const token = st.__pickToken = (st.__pickToken || 0) + 1;
+    window.showStopGenPoll();
+    st.player = null;
+    st.videoEl = null;
+    stage.innerHTML = '';
+    const v = document.createElement('video');
+    v.id = 'showVideo';
+    v.className = 'showvideo';
+    v.autoplay = true;
+    v.loop = true;
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    stage.appendChild(v);
+    const load = document.createElement('div');
+    load.id = 'stageLoad';
+    load.className = 'stageload';
+    load.style.display = 'flex';
+    load.innerHTML = '<i class="ring"></i><span>正在准备战斗演出…</span>';
+    stage.appendChild(load);
+    const lab = document.createElement('div');
+    lab.className = 'stagelab';
+    lab.textContent = display;
+    stage.appendChild(lab);
+    st.videoEl = v;
+    const done = () => {
+      if(token !== st.__pickToken) return;
+      load.style.display = 'none';
+      st.paused = false;
+      window.showToolsSet(true, false);
+      const sb = document.getElementById('showSave');
+      if(sb) sb.title = '保存 MP4';
+      if(strip) strip.style.maxHeight = Math.max(160, stage.clientHeight) + 'px';
+      const p = v.play();
+      if(p && p.catch) p.catch(() => {});
+    };
+    let retried = false;
+    v.onloadeddata = done;
+    v.onerror = () => {
+      if(token !== st.__pickToken) return;
+      if(!retried && item.url){
+        retried = true;
+        load.style.display = 'flex';
+        load.innerHTML = '<i class="ring"></i><span>正在重新准备战斗演出…</span>';
+        const sep = item.url.indexOf('?') >= 0 ? '&' : '?';
+        v.src = item.url + sep + 'force=1&t=' + Date.now();
+        try{ v.load(); v.play().catch(() => {}); }catch(e){}
+        return;
+      }
+      load.style.display = 'flex';
+      load.innerHTML = '<span>战斗演出加载失败，切换别的动作试试</span>';
+      window.showToolsSet(false, false);
+    };
+    const prepare = async () => {
+      let ok = true, pending = false, msg = '';
+      try{
+        const api = (window.pywebview && window.pywebview.api) || {};
+        if(api.showcase_prepare_fight){
+          const r = await api.showcase_prepare_fight(item.fight_name || item.key || item.label || '', false);
+          ok = !!(r && r.ok);
+          pending = !!(r && r.downloading);
+          msg = (r && r.msg) || '';
+        }
+      }catch(e){ ok = false; }
+      if(token !== st.__pickToken) return;
+      if(pending){
+        load.style.display = 'flex';
+        load.innerHTML = '<i class="ring"></i><span>' +
+          (msg || '正在下载战斗演出组件，完成后会自动播放…') + '</span>';
+        setTimeout(prepare, 1800);
+        return;
+      }
+      if(!ok){
+        load.style.display = 'flex';
+        load.innerHTML = '<span>' + (msg ? window.__showEsc(msg) : '战斗演出加载失败，切换别的动作试试') + '</span>';
+        window.showToolsSet(false, false);
+        return;
+      }
+      v.src = item.url || '';
+      try{ v.load(); }catch(e){}
+    };
+    prepare();
+    return;
+  }
+  // 旧图先留着，等新图解码完成再撤掉——切页签不会先黑一下
+  // 只保留一个 img + 一个 loading 层：之前每次点击都新建元素，点快了就叠出一堆
+  let img = stage.querySelector('#showImg');
+  if(!img){
+    stage.innerHTML = '';
+    img = document.createElement('img');
+    img.id = 'showImg';
+    stage.appendChild(img);
+  }
+  let load = stage.querySelector('#stageLoad');
+  if(!load){
+    load = document.createElement('div');
+    load.id = 'stageLoad';
+    load.className = 'stageload';
+    stage.appendChild(load);
+  }
+  load.style.display = 'flex';
+  load.onclick = null;
+  window.showStopGenPoll();
+  window.showLoadBar(0, 'queued');
+  img.style.opacity = '.35';
+  const token = st.__pickToken = (st.__pickToken || 0) + 1;
+  if((item.url || '').indexOf('__chibi__') >= 0)
+    window.showStartGenPoll(token, st.hero, st.skin, item.key || item.label || '');
+  img.onload = () => {
+    if(token !== st.__pickToken) return;      // 旧请求晚到，不要抢新图
+    window.showStopGenPoll();
+    load.style.display = 'none';
+    load.onclick = null;
+    img.style.opacity = '1';
+    st.__imgStartedAt = Date.now();
+    // 逐帧播放器准备好后接管画面；准备期间原 GIF 先正常播放。
+    try{ st.__playerPromise = window.showBuildPlayer(st.hero, st.skin, item.key || item.label || '', token); }catch(e){ st.__playerPromise = null; }
+    stage.style.minHeight = '';
+    // 第一张实时动作出来后，后台把同一套其余动作排队预生成
+    if(!st.__prefetched && (item.url || '').indexOf('__chibi__') >= 0){
+      st.__prefetched = true;
+      try{ window.pywebview.api.showcase_prefetch(st.hero, st.skin); }catch(e){}
+    }
+    // 舞台高度跟着图走，右侧列表也按同样高度裁切——不留大块空白，也不用假滚动条
+    if(strip) strip.style.maxHeight = Math.max(160, stage.clientHeight) + 'px';
+    const sb = document.getElementById('showSave');
+    if(sb) sb.title = '保存 GIF';
+    window.showToolsSet(true, false);
+  };
+  img.onerror = () => {
+    if(token !== st.__pickToken) return;
+    window.showStopGenPoll();
+    load.style.display = 'flex';
+    if(bust){
+      // 重试已强制重新生成还是失败：不要再给一个永远点不好的按钮。
+      load.innerHTML = '<span>这个动作没有可用素材，切换别的动作试试</span>';
+      load.onclick = null;
+    }else{
+      load.innerHTML = '<span>这个动作加载失败 · 点一下重试</span>';
+      load.onclick = (ev) => { ev.stopPropagation(); load.onclick = null; window.showPick(i, true); };
+    }
+    window.showToolsSet(false, false);
+  };
+  const src = item.url || '';
+  img.src = bust ? src + (src.indexOf('?') >= 0 ? '&' : '?') + 'force=1&t=' + Date.now() : src;
+  img.alt = display;
+  // 标签只保留一个：之前每次切换都 append，点几次就叠几个绝对定位的旧标签
+  stage.querySelectorAll('.stagelab').forEach(e => e.remove());
+  const lab = document.createElement('div');
+  lab.className = 'stagelab';
+  lab.textContent = display;
+  stage.appendChild(lab);
+};
+
+
+// ── 本机资源初始化：右下角小窗（头像 / 立绘 / 小人）──────────
+window.__tsk = { open: false, t: null, timer: 0, last: 0 };
+window.taskToggle = () => {
+  const box = document.getElementById('taskPop');
+  window.__tsk.open = true;
+  box.classList.remove('hide');
+  if(window.__tsk.t) window.drawTasks(window.__tsk.t);
+};
+window.taskPopClose = (ev, force) => {
+  if(!force && ev && ev.target && ev.target.closest && ev.target.closest('.tpop') && !ev.target.closest('.tpop-h em')) return;
+  window.__tsk.open = false;
+  document.getElementById('taskPop').classList.add('hide');
+};
+window.__taskRows = (t) => ([
+  {name:'头像资源', on: !!(t.art && t.art.running), i:(t.art||{}).i, n:(t.art||{}).n, unit:'位角色',
+   txt: (t.art && (t.art.text || (t.art.done ? '已完成' : '待开始'))) || '—'},
+  {name:'皮肤立绘', on: !!(t.bust && t.bust.building), i:(t.bust||{}).done, n:(t.bust||{}).total, unit:'个包',
+   txt: (t.bust && (t.bust.building ? '正在扫描资源包，建立绘索引'
+        : ((t.bust.count || t.bust.ready) ? '已就绪' : '未开始'))) || '—'},
+  {name:'小人动作', on: !!(t.chibi && t.chibi.building), i:(t.chibi||{}).done, n:(t.chibi||{}).total, unit:'个包',
+   txt: (t.chibi && (t.chibi.building
+        ? (t.chibi.phase === 'deep' ? '正在深度扫描冷包，建动作索引' : '正在扫描本机资源包，建动作索引')
+        : (t.chibi.ready ? '已就绪' : (t.chibi.started ? '准备中' : '未开始')))) || '—'},
+  {name:'战斗演出', on: !!(t.fight && t.fight.building), i:(t.fight||{}).done, n:(t.fight||{}).total, unit:'段',
+   txt: (t.fight && (t.fight.building ? '正在读取资源目录，整理战斗演出'
+        : (t.fight.ready ? ('已就绪 · ' + (t.fight.names || 0) + ' 段') : '未开始'))) || '—'},
+  {name:'演出组件', on: !!(t.ffmpeg && t.ffmpeg.downloading), i:(t.ffmpeg||{}).done_mb, n:(t.ffmpeg||{}).total_mb, unit:'MB', showUnit:true,
+   txt: (t.ffmpeg && (t.ffmpeg.downloading
+        ? ((t.ffmpeg.stage === 'extract' || t.ffmpeg.stage === 'verify') ? '正在解压/校验 ffmpeg' : '正在后台下载 ffmpeg')
+        : (t.ffmpeg.ready ? '已就绪' : (t.ffmpeg.error ? '下载失败，重开演出中心重试' : '未开始')))) || '—'}
+]);
+window.drawTasks = (t) => {
+  const box = document.getElementById('taskMini');
+  if(!box) return;
+  window.__tsk.t = t;
+  const rows = window.__taskRows(t);
+  const act = rows.filter(r => r.on);
+  if(act.length) window.__tsk.last = Date.now();
+  const hold = act.length === 0 && window.__tsk.last && (Date.now() - window.__tsk.last < 3200);
+  const pct = (r) => (r.n ? Math.min(100, Math.round(100 * (r.i || 0) / r.n)) : (r.on ? 0 : 100));
+  const all = act.length ? Math.round(act.reduce((a, r) => a + pct(r), 0) / act.length) : 100;
+
+  // 弹窗内容
+  const body = document.getElementById('tpopBody');
+  if(body){
+    body.innerHTML = rows.map(r => '<div class="tp-row"><div class="tp-top"><b>' + r.name
+      + '</b><span>' + (r.on ? pct(r) + '%' : (r.n ? '100%' : '—')) + '</span></div>'
+      + '<div class="tp-bar"><i style="width:' + pct(r) + '%"></i></div>'
+      + '<div class="tp-note">' + r.txt + (r.n ? ' · ' + (r.i||0) + ' / ' + r.n + ' ' + r.unit : '') + '</div></div>').join('');
+  }
+
+  box.classList.toggle('hide', act.length === 0 && !hold);
+  const mini = document.getElementById('dlMini');
+  box.classList.toggle('up', !!(mini && !mini.classList.contains('hide')));
+  if(!act.length && !hold) return;
+  document.getElementById('tkAll').textContent = act.length ? all + '%' : '100%';
+  document.getElementById('tkHint').textContent = act.length ? '点开看详情' : '本机资源初始化完成';
+  const rowsBox = document.getElementById('tkRows');
+  if(hold && !act.length){
+    rowsBox.innerHTML = '';
+    return;
+  }
+  // 三条一起列出来（不再只显示第一条）
+  rowsBox.innerHTML = rows.map(r => '<div class="tk-row" style="margin-top:2px">'
+    + '<div class="tk-line"><span>' + r.name + '</span><span>'
+    + (r.n ? (r.i||0) + ' / ' + r.n + (r.showUnit ? ' ' + r.unit : '') : r.txt) + '</span></div>'
+    + '<div class="tk-bar"><i style="width:' + pct(r) + '%"></i></div></div>').join('');
+};
+window.pollTasks = async () => {
+  if(!(window.pywebview && window.pywebview.api && window.pywebview.api.tasks)) return;
+  try {
+    const t = await window.pywebview.api.tasks();
+    window.drawTasks(t);
+  } catch(e) {}
+};
+// 右键关闭进度弹窗（整个窗口范围内都生效）
+document.addEventListener('contextmenu', (e) => {
+  const p = document.getElementById('taskPop');
+  if(p && !p.classList.contains('hide')){
+    e.preventDefault();
+    window.taskPopClose(null, true);
+  }
+});
+window.startTaskPoll = () => {
+  if(window.__tsk.timer) return;
+  const tick = async () => {
+    await window.pollTasks();
+    window.__tsk.timer = setTimeout(tick, 1200);
+  };
+  window.__tsk.timer = setTimeout(tick, 300);
+};
+
+// 立绘弹窗 → 演出中心
+window.bustToShow = () => {
+  const cur = window.__bustCur || {};
+  window.closeBust();
+  window.openShow({ hid: cur.hid, seq: cur.seq, hero: cur.hero, skin: cur.nm, fromBust: true });
+};
+
+// 演出中心 → 回「我的皮肤」页面，并把来时的立绘重新打开
+window.showBackToSkin = () => {
+  const st = window.__show;
+  nav('skin');
+  if(st.hero){
+    window.openBust({ dataset: { hid: st.hid, seq: st.seq, nm: st.skin, hero: st.hero } });
+  }
+};
+
+// 让舞台+列表吃满窗口剩余高度，避免整页底下空一片、列表却在小框里滚
+window.showFit = () => {
+  const stage = document.getElementById('showStage');
+  const strip = document.getElementById('showStrip');
+  if(!stage || !document.getElementById('p-show').classList.contains('on')) return;
+  const top = stage.getBoundingClientRect().top;
+  const h = Math.max(280, window.innerHeight - top - 22);
+  stage.style.height = Math.round(h * 0.84) + 'px';
+  if(strip){ strip.style.height = h + 'px'; strip.style.maxHeight = h + 'px'; }
+};
+window.addEventListener('resize', () => { try{ window.showFit(); }catch(e){} });
+
 // ── 皮肤立绘大图：首次要先建索引（catalog 定位，通常几秒）──
 // ── 立绘 / CG：滚轮缩放、放大后拖动 ──
 // 1x 时完全不加 transform，布局和点击行为与原来一致；只有放大后才允许拖动。
@@ -2311,6 +3426,7 @@ function bustZoomReset(img){
 }
 window.resetBustZoom = () => bustZoomImages().forEach(bustZoomReset);
 
+// 点击 / 滚轮时把当前图片顶到最上面；进战图只提升 img，相纸边框不参与竞争
 let bustTopZ = 10;
 const bustLayerFor = img => (img.id === 'artCard' ? img.closest('.bustleft') : img);
 function bustFocus(img){
@@ -2351,7 +3467,7 @@ function bindBustZoom(){
       const next = Math.max(1, Math.min(BUST_ZOOM_MAX, old * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
       if(Math.abs(next - old) < 1e-4) return;
       const r = img.getBoundingClientRect();
-      const bcx = r.left + r.width / 2 - st.tx;
+      const bcx = r.left + r.width / 2 - st.tx;   // 未缩放时的中心
       const bcy = r.top + r.height / 2 - st.ty;
       const ratio = next / old;
       st.tx = e.clientX - bcx - ratio * (e.clientX - bcx - st.tx);
@@ -2403,6 +3519,7 @@ window.openBust = async (el) => {
   const seq = Number(el.dataset.seq || 1);
   const nm  = el.dataset.nm || '';
   const hero = el.dataset.hero || '';
+  window.__bustCur = { hid, seq, nm, hero };
   const box = document.getElementById('bust');
   const cap = document.getElementById('bustCap');
   const st  = document.getElementById('bustSt');
@@ -2415,7 +3532,8 @@ window.openBust = async (el) => {
   const _e = window.__esc || (v => String(v == null ? '' : v));
   cap.innerHTML = '<i class="bar"></i><div class="txt">'
                 + (hero ? '<span class="cn">' + _e(hero) + '</span>' : '')
-                + '<span class="sn">' + _e(nm) + '</span></div>';
+                + '<span class="sn">' + _e(nm) + '</span></div>'
+                + '<button class="bustgo" onclick="bustToShow()">查看小人动画</button>';
   st.textContent = '正在从本机游戏资源里取图…';
   Object.values(imgs).forEach(i => { i.style.display = 'none'; i.removeAttribute('src'); });
   const miss = document.getElementById('artCgMiss');
@@ -2514,6 +3632,7 @@ document.addEventListener('keydown', (e) => {
 // 从 z-index 最高的那个开始找，同层时取 DOM 里靠后的（视觉上盖在上面）。
 const MODAL_LAYERS = [
   ['bust',  () => window.closeBust && window.closeBust()],
+  ['shotPop', () => window.closeShotPop && window.closeShotPop()],
   ['scm',   () => window.closeScoreModal && window.closeScoreModal()],
   ['rv',    () => window.closeReview && window.closeReview()],
   ['upd',   () => typeof closeUpdate === 'function' && closeUpdate()],
@@ -2885,10 +4004,36 @@ window.renderReview = (rv, uid) => {
       revs += blk;
     });
 
+    // ④ 异变图书馆线索：团队进度 + 1 条全员筹码 + 3 条四选一结果
+    const cl = rv.clues;
+    let clueHtml = '';
+    if(cl && cl.max && cl.active){
+      const n = Math.min(Number(cl.total) || 0, cl.max);
+      const dots = Array.from({length: cl.max}, (_, i) =>
+        '<span class="cluedot' + (i < n ? ' on' : '') + '"></span>').join('');
+      const team = cl.team_chip
+        ? '<span class="clueitem on">' + esc(cl.team_chip.name) +
+          '<em>全员 · 第 ' + cl.team_chip.round + ' 轮</em></span>'
+        : '<span class="clueitem">尚未获得</span>';
+      const picks = (cl.choices || []).filter(x => x.item).map(x => {
+        return '<span class="clueitem on"><b>' + esc(x.nick) + '</b>' + esc(x.item.name) + '</span>';
+      }).join('') || '<span class="cluehint">' +
+        (n >= 3 ? '回放没有记录到选择结果' : '尚未到 3 条线索') + '</span>';
+      const pool = (cl.choice_names || []).join(' / ');
+      clueHtml = '<div class="rvsec"><h4>异变图书馆 · 线索<span class="cluenum">' +
+        n + '/' + cl.max + '</span></h4><div class="cluewrap">' +
+        '<div class="cluebar">' + dots + '</div>' +
+        '<div class="cluehint">线索由完成任务发放、全队共享 · 1 条线索：全员获得【未解的形态】 · 3 条线索：四选一' +
+        (pool ? '（' + esc(pool) + '）' : '') + '</div>' +
+        '<div class="cluerow"><span class="cluetag">1 条</span>' + team + '</div>' +
+        '<div class="cluerow"><span class="cluetag">3 条</span>' + picks + '</div>' +
+        '</div></div>';
+    }
+
     // 页签用：把现成的两块内容缓存住，切页签 / 切手牌视图时复用
     window.__rvState = {
       rv: rv, uid: String(uid), tab: 'stats', detail: null,
-      stats: {tab: tab, chips: chips, revs: revs, nchip: (p.chips || []).length}
+      stats: {tab: tab, chips: chips, revs: revs, clue: clueHtml, nchip: (p.chips || []).length}
     };
     window.drawRv();
   };
@@ -2907,6 +4052,7 @@ window.renderReview = (rv, uid) => {
     if(S.tab === 'stats'){
       const c = S.stats;
       html = '<div class="rvsec"><h4>轮次数据</h4>' + c.tab + '</div>' +
+             (c.clue || '') +
              '<div class="rvsec"><h4>筹码总览（' + c.nchip + ' 个）</h4><div class="chips">' +
                c.chips + '</div></div>' +
              '<div class="rvsec"><h4>获取筹码明细</h4>' +
@@ -3475,11 +4621,26 @@ window.__shotRender = async kind => {
   }
 };
 
+window.openShotPop = (url) => {
+  const m = document.getElementById('shotPop');
+  const img = document.getElementById('shotPopImg');
+  if(!m || !img || !url) return;
+  img.src = url;
+  m.classList.remove('hide');
+};
+window.closeShotPop = () => {
+  const m = document.getElementById('shotPop');
+  const img = document.getElementById('shotPopImg');
+  if(!m) return;
+  m.classList.add('hide');
+  if(img) setTimeout(() => { if(m.classList.contains('hide')) img.removeAttribute('src'); }, 220);
+};
 window.shotCopy = async (btn, kind) => {
   if(btn && btn.classList.contains('busy')) return;
   if(btn) btn.classList.add('busy');
   try{
     const o = await window.__shotRender(kind);
+    window.openShotPop(o.url);
     const r = await window.pywebview.api.copy_image(o.url);
     window.qToast(r && r.ok ? '已复制到粘贴板' : ((r && r.msg) || '复制失败'), btn);
   }catch(e){

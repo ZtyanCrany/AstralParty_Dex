@@ -503,9 +503,6 @@ def catalog_keys(cache, prefixes=(PREFIX_AV, PREFIX_PH)):
     return cat.name, sorted(keys)
 
 
-_CATALOG_MAP = {}
-
-
 def all_caches():
     """所有已安装客户端的 com.unity.addressables 目录（当前区服排最前）。"""
     out, seen = [], set()
@@ -536,18 +533,26 @@ def all_caches():
     return out
 
 
-def catalog_resolve(cache=None) -> dict:
-    """全部已装客户端的 catalog 合并表（当前区服优先），单客户端时等价于只读一份。"""
+_CATALOG_MAP: dict = {}
+_CATALOG_PREFIXES = (PREFIX_AV, PREFIX_PH, 'UT_Hero_Bust', 'UT_Hero_Card')
+
+
+def catalog_resolve(cache=None, prefixes=None) -> dict:
+    """全部已装客户端的 catalog 合并表（当前区服优先），单客户端时等价于只读一份。
+
+    prefixes 用来复用同一份 catalog 解析：战斗演出传 `('VFight_', 'Vfight_')`，
+    不传时保持原来的头像/立绘/卡面前缀，避免把整张表塞给每次调用。
+    """
     if cache is not None:
-        return _catalog_map_one(cache)
+        return _catalog_map_one(cache, prefixes)
     merged = {}
     for c in all_caches():
-        for k, v in _catalog_map_one(c).items():
+        for k, v in _catalog_map_one(c, prefixes).items():
             merged.setdefault(k, v)
     return merged
 
 
-def _catalog_map_one(cache=None) -> dict:
+def _catalog_map_one(cache=None, prefixes=None) -> dict:
     """从最新 catalog_*.json 解出「资源名 → 包文件名」。
 
     地址表里每个 key 的 bucket → entry → dependencyKey 就是承载它的 bundle，
@@ -560,7 +565,13 @@ def _catalog_map_one(cache=None) -> dict:
     if not cats:
         return {}
     cat = cats[-1]
-    key = str(cat)
+    try:
+        _stat = cat.stat()
+        cat_sig = (int(_stat.st_mtime_ns), int(_stat.st_size))
+    except OSError:
+        cat_sig = 0
+    prefixes = tuple(prefixes or _CATALOG_PREFIXES)
+    key = (str(cat), cat_sig, prefixes)
     if key in _CATALOG_MAP:
         return _CATALOG_MAP[key]
     try:
@@ -585,7 +596,7 @@ def _catalog_map_one(cache=None) -> dict:
 
         nb = struct.unpack_from('<i', bb, 0)[0]
         off, out = 4, {}
-        prefixes = (PREFIX_AV, PREFIX_PH, 'UT_Hero_Bust', 'UT_Hero_Card')
+        buckets = {}
         for _ in range(nb):
             koff, cnt = struct.unpack_from('<2i', bb, off)
             off += 8
@@ -593,11 +604,37 @@ def _catalog_map_one(cache=None) -> dict:
             off += 4 * cnt
             ln = struct.unpack_from('<i', kb, koff + 1)[0]
             name = kb[koff + 5:koff + 5 + ln].decode('utf-8', 'ignore')
-            if not name.startswith(prefixes) or not eidx:
+            buckets[name] = eidx
+
+        ids = data.get('m_InternalIds') or []
+
+        def _bundle_of(dep_name):
+            """key → bundle 文件名；VFight 的 dependencyKey 还隔着一层 key。"""
+            dep_name = str(dep_name or '')
+            base = dep_name.replace('\\', '/').rsplit('/', 1)[-1]
+            if base.endswith('.bundle'):
+                return base
+            eidx = buckets.get(dep_name)
+            if not eidx:
+                return ''
+            e = entries[eidx[0]]
+            iid = e[0]
+            if 0 <= iid < len(ids):
+                base = str(ids[iid]).replace('\\', '/').rsplit('/', 1)[-1]
+                if base.endswith('.bundle'):
+                    return base
+            return ''
+
+        for name in buckets:
+            if not any(name.startswith(p) for p in prefixes):
+                continue
+            eidx = buckets[name]
+            if not eidx:
                 continue
             dep = entries[eidx[0]][2]
-            if dep >= 0:
-                out[name] = keys[dep]
+            bundle = _bundle_of(keys[dep] if 0 <= dep < len(keys) else '')
+            if bundle:
+                out[name] = bundle
         _CATALOG_MAP[key] = out
         return out
     except Exception:

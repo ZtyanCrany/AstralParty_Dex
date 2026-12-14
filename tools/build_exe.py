@@ -87,8 +87,19 @@ CMD = [
     '--collect-all', 'pythonnet',
     '--hidden-import', 'webview.platforms.edgechromium',
     '--hidden-import', 'clr',
-    str(ROOT / 'main.py'),
+    '--hidden-import', 'astral.ffmpegdl',
 ]
+
+# 可选：把 ffmpeg 一起塞进 beta 包，保证没有装 ffmpeg 的机器也能把战斗演出 USM 转成 MP4。
+#   APDEX_FFMPEG=C:/path/to/ffmpeg.exe python tools/build_exe.py
+_ff = Path(os.environ.get('APDEX_FFMPEG') or (ROOT / 'assets' / 'bin' / 'ffmpeg.exe'))
+if _ff.is_file():
+    CMD += ['--add-data', '%s;assets/bin' % _ff]
+    print('附带 ffmpeg:', _ff, '(%.1f MB)' % (_ff.stat().st_size / 1048576))
+else:
+    print('未附带 ffmpeg：运行时只能依赖系统 PATH（战斗演出将无法提取）')
+
+CMD.append(str(ROOT / 'main.py'))
 
 
 def main() -> int:

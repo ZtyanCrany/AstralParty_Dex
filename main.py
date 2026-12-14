@@ -206,7 +206,7 @@ def _load_potential():
 #         23 kill_pve_monster 击杀怪物 · 24 treatmentScore 治疗 · 25 movePoint 移动
 #         26 battleDiceSixCount 骰6 · 27 finalKillBoss 击杀Boss
 # ═══════════════════════════════════════════════════════════════════════
-VERSION = 'v1.2.15'  # 工具版本号
+VERSION = 'v1.3.0'  # 工具版本号
 REPLAY_DIR = DATA_DIR / 'replays'
 # 回放服务器按区服分，两服的**回放号互不相通**（拿一边的号查另一边一律 404）。
 # 登录时按 profile.region 设一次 REPLAY_REGION，之后全程跟着走 ——
@@ -979,13 +979,97 @@ ART_LOCK = threading.Lock()
 BUST_STATE = {'building': False, 'done': 0, 'total': 0, 'count': 0, 'err': ''}
 
 
+def _fight_status():
+    try:
+        from astral import fight
+        return fight.status()
+    except Exception as e:
+        return {'building': False, 'names': 0, 'ready': False, 'err': str(e)[:80]}
+
+# 演出中心暂停帧缓存：首帧加载后后台预解码整套 GIF，暂停时直接取缓存。
+_FRAME_CACHE = {}
+_FRAME_WARMING = set()
+_FRAME_LOCK = threading.Lock()
+_FRAME_CACHE_MAX = 8
+
+
+def _frame_cache_key(src):
+    try:
+        st = Path(src).stat()
+        return (str(src), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
+def _warm_frame_cache(src):
+    """后台把一套 GIF 预先解成 WebP 帧，暂停时不用再 seek/编码。"""
+    key = _frame_cache_key(src)
+    if not key:
+        return
+    with _FRAME_LOCK:
+        if key in _FRAME_CACHE or key in _FRAME_WARMING:
+            return
+        _FRAME_WARMING.add(key)
+    try:
+        from PIL import Image
+        import io
+        im = Image.open(src)
+        n = int(getattr(im, 'n_frames', 1) or 1)
+        durations, frames = [], []
+        mime = 'image/png'
+        for i in range(n):
+            im.seek(i)
+            durations.append(max(1, int(im.info.get('duration') or 100)))
+            frame = im.convert('RGBA')
+            buf = io.BytesIO()
+            # PNG compress_level=1 比 WebP lossless 预热快约一倍，缓存后取帧仍然只有几毫秒。
+            frame.save(buf, 'PNG', compress_level=1)
+            frames.append(buf.getvalue())
+        if not frames:
+            return
+        with _FRAME_LOCK:
+            _FRAME_CACHE[key] = (tuple(durations), tuple(frames), mime, im.size[0], im.size[1])
+            while len(_FRAME_CACHE) > _FRAME_CACHE_MAX:
+                _FRAME_CACHE.pop(next(iter(_FRAME_CACHE)))
+    except Exception:
+        pass
+    finally:
+        with _FRAME_LOCK:
+            _FRAME_WARMING.discard(key)
+
+
+def _cached_frame(src, elapsed_ms):
+    key = _frame_cache_key(src)
+    if not key:
+        return None
+    with _FRAME_LOCK:
+        item = _FRAME_CACHE.get(key)
+    if not item:
+        return None
+    durations, frames, mime, _, _ = item
+    total = sum(durations)
+    if total <= 0:
+        return None
+    target = max(0, int(float(elapsed_ms or 0))) % total
+    acc, idx = 0, 0
+    for i, d in enumerate(durations):
+        if target < acc + d:
+            idx = i
+            break
+        acc += d
+    raw = frames[idx]
+    return {'ok': True, 'index': idx, 'frames': len(frames),
+            'frame': 'data:%s;base64,%s' % (mime, base64.b64encode(raw).decode())}
+
+
 def _bust_on_progress(done, total):
     BUST_STATE['done'] = done
     BUST_STATE['total'] = total
 
 
 def _bust_build():
-    from astral import gameart
+    from astral import gameart, heavy
+    heavy.user_begin('bust')
     try:
         d = gameart.build_bust_index(on_progress=_bust_on_progress)
         BUST_STATE['count'] = len((d or {}).get('map') or {})
@@ -993,6 +1077,7 @@ def _bust_build():
         BUST_STATE['err'] = str(e)[:120]
     finally:
         BUST_STATE['building'] = False
+        heavy.user_end()
 
 
 def art_scan_start():
@@ -1006,6 +1091,8 @@ def art_scan_start():
 
     def work():
         global AVATAR_DIR, PHOTO_DIR
+        from astral import heavy
+        heavy.user_begin('art')
         try:
             from astral import gameart
             # 不能只扫内存里的 HERO：启动时头像扫描可能早于客户端数据同步，
@@ -1048,6 +1135,7 @@ def art_scan_start():
         finally:
             ART_STATE['running'] = False
             ART_STATE['done'] = True
+            heavy.user_end()
 
     threading.Thread(target=work, daemon=True).start()
 
@@ -1543,6 +1631,22 @@ class Api:
         """前端轮询：本机游戏美术资源的补全进度（running/text/i/n/done/found/game）。"""
         return dict(ART_STATE)
 
+    def tasks(self):
+        """右下角「本机资源初始化」面板：头像 / 立绘索引 / 小人索引合并成一份进度。"""
+        from astral import chibi
+        try:
+            c = chibi.status()
+        except Exception as e:
+            c = {'ready': False, 'building': False, 'done': 0, 'total': 0, 'err': str(e)[:80]}
+        try:
+            from astral import ffmpegdl
+            ff = ffmpegdl.status()
+        except Exception as e:
+            ff = {'ready': False, 'downloading': False, 'error': str(e)[:80]}
+        return {'art': dict(ART_STATE), 'prio': dict(PRIO_STATE),
+                'bust': dict(BUST_STATE), 'chibi': c,
+                'fight': _fight_status(), 'ffmpeg': ff}
+
     def get_avatars(self, tags=None):
         """角色头像（data URL）：键 = 角色ID 字符串（'102'…），另含 'Start' 兜底。
 
@@ -1668,6 +1772,415 @@ class Api:
         out['pending_keys'] = missing if pending else []
         out['keys'] = {k: (art.get(k).stem if art.get(k) else '') for k in ('card', 'cg0', 'cg1')}
         return out
+
+    # ── 演出中心（beta）────────────────────────────────────────
+    # 素材走可配置目录：userdata/showcase → exe 同级 showcase → 同级 导出。
+    # 媒体文件由 astral/showcase.py 里的本地 HTTP 服务提供（带 token，仅本机）。
+    def showcase_info(self):
+        # 进页面就先在后台把小人索引热起来（索引已存在时是毫秒级），别等点皮肤才开始
+        try:
+            from astral import chibi
+            chibi.start_index()
+        except Exception:
+            pass
+        from astral import showcase as S
+        try:
+            info = S.summary()
+            info['ok'] = bool(info.get('root'))
+            if info['ok']:
+                info['base'] = S.base_url()
+            else:
+                info['msg'] = '没有找到演出素材目录'
+            try:
+                from astral import fight
+                fight.start_index()
+                info['fight_index'] = fight.status()
+            except Exception:
+                pass
+            # 进演出中心就开始后台检查/下载 ffmpeg；不阻塞页面，状态走 tasks()
+            try:
+                from astral import ffmpegdl
+                ffmpegdl.start()
+                info['ffmpeg'] = ffmpegdl.status()
+            except Exception:
+                pass
+            return info
+        except Exception as e:
+            return {'ok': False, 'msg': str(e)[:120]}
+
+    def _fight_items(self, hero, skin):
+        from astral import fight
+        names = fight.items_for(hero, skin)
+        out = []
+        for name in names:
+            # 动作名直接显示资源原名，不做翻译。
+            out.append({
+                'key': 'fight:' + name,
+                'label': name,
+                'display': name,
+                'url': fight.url(name),
+                'fight': True,
+                'video': True,
+                'fight_name': name,
+            })
+        return out
+
+    def _fight_building(self):
+        try:
+            from astral import fight
+            return bool(fight.status().get('building'))
+        except Exception:
+            return False
+
+    def showcase_skin(self, hero, skin):
+        """一套皮肤的演出素材：小人动作 + 本机资源里的战斗演出。"""
+        from astral import showcase as S
+        # 进皮肤页时把战斗演出索引热起来；首次建索引期间先显示小人动作，
+        # 前端会根据 fight_building 自动重试，避免把演出项永久漏掉。
+        try:
+            from astral import fight as _fight
+            _fight.start_index()
+        except Exception:
+            pass
+        try:
+            rec = (S.skin_index().get(str(hero)) or {}).get(str(skin))
+            if not rec:
+                # 没有导出素材 → 直接从本机游戏资源包提取（后台预生成，边看边出）
+                from astral import chibi
+                idx = chibi.cached_index()
+                if idx is None:
+                    chibi.start_index()
+                    return {'ok': False, 'building': True,
+                            'msg': '正在建立小人索引'}
+                hid, var = chibi.locate(str(hero), str(skin))
+                if not hid or (hid, var) not in idx:
+                    chibi.start_index()
+                    if chibi.status().get('building'):
+                        return {'ok': False, 'building': True,
+                                'msg': '正在更新小人索引'}
+                    return {'ok': False, 'msg': '本机游戏资源里没找到这套皮肤的小人动画'}
+                names = chibi.anims_cached(hid, var)
+                if not names:
+                    chibi.start_index()
+                    if chibi.status().get('building'):
+                        return {'ok': False, 'building': True,
+                                'msg': '正在更新小人索引'}
+                    return {'ok': False, 'msg': '本机游戏资源里没找到这套皮肤的小人动画'}
+                # 实时索引里的动作顺序是包内顺序（首个常是 Fight-hit），按统一顺序排，
+                # 让「Idle」永远在第一位，和导出素材的 01_Idle.gif 一致。
+                _order = {k: i for i, k in enumerate((
+                    'Idle', 'Fight-idle-attack', 'Fight-idle-defense', 'Fight-idle-defence',
+                    'Fight-attack', 'Fight-attack2', 'Fight-attack-b', 'Fight-attack-bg',
+                    'Fight-move', 'Fight-move-loop', 'Fight-dodge', 'Fight-hit',
+                    'Hit', 'Hit-01', 'Hit-02', 'Die', 'Lose', 'Cheer', 'Show', 'Talent',
+                    'Eat', 'Cry', 'Vomit', 'Hospitalized', 'Electricshock', 'Elecitricshoc',
+                    'Walk', 'Walk-back', 'Walk-Back'))}
+                names = sorted(names, key=lambda k: (_order.get(k, 999), k))
+                anims = [{'key': k, 'label': k,
+                          'url': S.chibi_url(hid, var, k)} for k in names]
+                return {'ok': True, 'hero': str(hero), 'skin': str(skin), 'live': True,
+                        'anims': anims + self._fight_items(hero, skin),
+                        'fight_building': self._fight_building()}
+            r = S.root()
+            d = (r / rec['dir'] / 'GIF')
+            shared = S.shared_effects()
+            anims = []
+            for g in sorted(d.glob('*.gif')):
+                key = g.stem.split('_', 1)[-1]
+                # 导出脚本把资源包里的通用场景特效也塞进了皮肤：`Fight-effect` /
+                # `Fight-effect-hard` 会跨角色字节完全相同（茉莉初始皮肤里的两张
+                # 和帕露南时尚达人、蓝海晴羁绊皮肤完全一致），不是这个角色的小人。
+                if 'effect' in key.lower():
+                    try:
+                        if S.gif_hash(g) in shared:
+                            continue
+                    except OSError:
+                        pass
+                anims.append({
+                    'key': key,
+                    'label': key,
+                    'url': S.url((Path(rec['dir']) / 'GIF' / g.name).as_posix()),
+                })
+            return {'ok': True, 'hero': str(hero), 'skin': str(skin),
+                    'anims': anims + self._fight_items(hero, skin),
+                    'fight_building': self._fight_building()}
+        except Exception as e:
+            return {'ok': False, 'msg': str(e)[:120]}
+
+    def showcase_gen_status(self, hero, skin, anim):
+        """单个动作 GIF 的生成进度（给舞台加载条用）。"""
+        from astral import chibi
+        try:
+            hid, var = chibi.locate(str(hero), str(skin))
+            if not hid:
+                return {'active': False, 'phase': 'idle', 'pct': 0}
+            return chibi.gen_status(hid, var, str(anim))
+        except Exception:
+            return {'active': False, 'phase': 'idle', 'pct': 0}
+
+    def showcase_prefetch(self, hero, skin):
+        """当前动作出来后，把同一套皮肤的其余动作排队预生成。"""
+        from astral import chibi
+        try:
+            hid, var = chibi.locate(str(hero), str(skin))
+            if hid:
+                chibi.prefetch(hid, var, chibi.anims_cached(hid, var))
+            return {'ok': True}
+        except Exception:
+            return {'ok': False}
+
+    def showcase_set_root(self):
+        """弹目录选择框，记住用户选的素材目录。"""
+        from astral import showcase as S
+        path = None
+        try:
+            win = webview.windows[0] if getattr(webview, 'windows', None) else None
+            if win:
+                dlg = getattr(getattr(webview, 'FileDialog', None), 'FOLDER',
+                              getattr(webview, 'FOLDER_DIALOG', 20))
+                res = win.create_file_dialog(dlg)
+                if isinstance(res, (list, tuple)):
+                    res = res[0] if res else None
+                path = res
+        except Exception:
+            path = None
+        if not path:
+            return {'ok': False, 'msg': '已取消'}
+        try:
+            S.set_root(path)
+        except Exception as e:
+            return {'ok': False, 'msg': str(e)[:120]}
+        return self.showcase_info()
+
+    def showcase_export(self, hero, skin):
+        """把一套皮肤的小人动画 GIF 复制到用户选的目录。"""
+        from astral import showcase as S
+        import shutil
+        rec = (S.skin_index().get(str(hero)) or {}).get(str(skin))
+        if not rec:
+            return {'ok': False, 'msg': '这套皮肤没有可导出的素材'}
+        path = None
+        try:
+            win = webview.windows[0] if getattr(webview, 'windows', None) else None
+            if win:
+                dlg = getattr(getattr(webview, 'FileDialog', None), 'FOLDER',
+                              getattr(webview, 'FOLDER_DIALOG', 20))
+                res = win.create_file_dialog(dlg)
+                if isinstance(res, (list, tuple)):
+                    res = res[0] if res else None
+                path = res
+        except Exception:
+            path = None
+        if not path:
+            return {'ok': False, 'msg': '已取消'}
+        try:
+            src = S.root() / rec['dir'] / 'GIF'
+            dst = Path(path) / ('%s-%s' % (hero, skin))
+            dst.mkdir(parents=True, exist_ok=True)
+            n = 0
+            for g in sorted(src.glob('*.gif')):
+                shutil.copy2(g, dst / g.name)
+                n += 1
+            return {'ok': True, 'dir': str(dst), 'count': n}
+        except Exception as e:
+            return {'ok': False, 'msg': str(e)[:120]}
+
+    def _showcase_gif_path(self, hero, skin, anim):
+        """解析演出中心某个动作的本机 GIF 路径（导出素材优先，实时生成兜底）。"""
+        from astral import showcase as S
+        from astral import chibi
+        anim = str(anim or '').strip()
+        if not anim:
+            return None
+        try:
+            rec = (S.skin_index().get(str(hero)) or {}).get(str(skin))
+            root = S.root()
+            if rec and root:
+                d = root / rec['dir'] / 'GIF'
+                for g in sorted(d.glob('*.gif')):
+                    if g.stem == anim or g.stem.split('_', 1)[-1] == anim:
+                        return g if g.is_file() else None
+            hid, var = chibi.locate(str(hero), str(skin))
+            if hid:
+                p = chibi.ensure_gif(hid, var, anim)
+                if p and Path(p).is_file():
+                    return Path(p)
+        except Exception:
+            return None
+        return None
+
+    def showcase_save(self, hero, skin, anim):
+        """把演出中心当前动作的 GIF 另存到用户选择的位置。"""
+        import shutil
+        anim = str(anim or '').strip()
+        if not anim:
+            return {'ok': False, 'msg': '当前没有可保存的动作'}
+        src = self._showcase_gif_path(hero, skin, anim)
+        if not src:
+            return {'ok': False, 'msg': '没有找到这个动作的 GIF'}
+        safe = re.sub(r'[\\/:*?"<>|]+', '_', '%s-%s-%s.gif' % (hero, skin, anim))
+        path = None
+        try:
+            win = webview.windows[0] if getattr(webview, 'windows', None) else None
+            if win:
+                dlg = getattr(getattr(webview, 'FileDialog', None), 'SAVE',
+                              getattr(webview, 'SAVE_DIALOG', 30))
+                res = win.create_file_dialog(dlg, save_filename=safe)
+                if isinstance(res, (list, tuple)):
+                    res = res[0] if res else None
+                path = res
+        except Exception:
+            path = None
+        if not path:
+            return {'ok': False, 'msg': '已取消保存'}
+        try:
+            out = Path(path)
+            if out.suffix.lower() != '.gif':
+                out = out.with_suffix('.gif')
+            shutil.copy2(str(src), str(out))
+            return {'ok': True, 'path': str(out)}
+        except Exception as e:
+            return {'ok': False, 'msg': '保存失败：%s' % str(e)[:120]}
+
+    def showcase_ffmpeg(self, start=True):
+        """进演出中心时调用：立即返回状态，缺 ffmpeg 就在后台开始下载。"""
+        from astral import ffmpegdl
+        if start:
+            ffmpegdl.start()
+        return ffmpegdl.status()
+
+    def showcase_prepare_fight(self, anim, force=False):
+        """先准备 MP4；ffmpeg 未就绪时只启动后台下载，不阻塞调用线程。"""
+        from astral import fight, ffmpegdl
+        name = str(anim or '')
+        if name.startswith('fight:'):
+            name = name[6:]
+        if not ffmpegdl.find():
+            st = ffmpegdl.start()
+            if st.get('error'):
+                return {'ok': False, 'msg': '战斗演出组件下载失败：%s' % st['error']}
+            return {'ok': False, 'downloading': True,
+                    'msg': '正在下载战斗演出组件（%s / %s MB）'
+                           % (st.get('done_mb', 0), st.get('total_mb', 0))}
+        out = fight.ensure_mp4(name, force=bool(force))
+        if not out:
+            return {'ok': False, 'msg': '战斗演出提取失败（未找到资源或 ffmpeg 不可用）'}
+        return {'ok': True, 'size': out.stat().st_size}
+    def showcase_save_fight(self, hero, skin, anim):
+        """保存本机提取的战斗演出 MP4。"""
+        import shutil
+        from astral import fight
+        name = str(anim or '')
+        if name.startswith('fight:'):
+            name = name[6:]
+        src = fight.ensure_mp4(name)
+        if not src:
+            return {'ok': False, 'msg': '战斗演出提取失败（未找到资源或 ffmpeg 不可用）'}
+        safe = re.sub(r'[\\/:*?"<>|]+', '_', '%s-%s-%s.mp4' % (hero, skin, name))
+        path = None
+        try:
+            win = webview.windows[0] if getattr(webview, 'windows', None) else None
+            if win:
+                dlg = getattr(getattr(webview, 'FileDialog', None), 'SAVE',
+                              getattr(webview, 'SAVE_DIALOG', 30))
+                res = win.create_file_dialog(dlg, save_filename=safe)
+                if isinstance(res, (list, tuple)):
+                    res = res[0] if res else None
+                path = res
+        except Exception:
+            path = None
+        if not path:
+            return {'ok': False, 'msg': '已取消保存'}
+        try:
+            out = Path(path)
+            if out.suffix.lower() != '.mp4':
+                out = out.with_suffix('.mp4')
+            shutil.copy2(str(src), str(out))
+            return {'ok': True, 'path': str(out)}
+        except Exception as e:
+            return {'ok': False, 'msg': '保存失败：%s' % str(e)[:120]}
+
+    def showcase_warm(self, hero, skin, anim):
+        """后台预解码当前动作的 GIF 帧，让下一次暂停直接命中。"""
+        src = self._showcase_gif_path(hero, skin, anim)
+        if not src:
+            return {'ok': False}
+        threading.Thread(target=_warm_frame_cache, args=(str(src),), daemon=True).start()
+        return {'ok': True}
+
+    def showcase_frames(self, hero, skin, anim):
+        """返回整套帧和时长，前端用 canvas 播放，暂停/恢复才能真正停在原帧。"""
+        src = self._showcase_gif_path(hero, skin, anim)
+        if not src:
+            return {'ok': False, 'msg': '没有找到这个动作的 GIF'}
+        key = _frame_cache_key(src)
+        with _FRAME_LOCK:
+            item = _FRAME_CACHE.get(key)
+        if not item:
+            _warm_frame_cache(src)
+            # 如果另一条请求已经在预热，等它完成，别直接放弃切 canvas。
+            deadline = time.time() + 6.0
+            while not item and time.time() < deadline:
+                with _FRAME_LOCK:
+                    item = _FRAME_CACHE.get(key)
+                    warming = key in _FRAME_WARMING
+                if item or not warming:
+                    break
+                time.sleep(0.05)
+        if not item:
+            return {'ok': False, 'msg': '这个 GIF 还没准备好'}
+        durations, frames, mime, width, height = item
+        return {'ok': True, 'durations': list(durations), 'width': width, 'height': height,
+                'frames': ['data:%s;base64,%s' % (mime, base64.b64encode(raw).decode())
+                           for raw in frames]}
+
+    def showcase_frame(self, hero, skin, anim, elapsed_ms=0):
+        """按动画已播放时间取 GIF 当前帧，供暂停时冻结画面。"""
+        try:
+            from PIL import Image
+            import io, base64
+            src = self._showcase_gif_path(hero, skin, anim)
+            if not src:
+                return {'ok': False, 'msg': '没有找到这个动作的 GIF'}
+            elapsed = max(0, int(float(elapsed_ms or 0)))
+            cached = _cached_frame(src, elapsed)
+            if cached:
+                return cached
+            # 还没预热好：先在后台解码整套，本次仍返回单帧兜底。
+            threading.Thread(target=_warm_frame_cache, args=(str(src),), daemon=True).start()
+            im = Image.open(src)
+            n = int(getattr(im, 'n_frames', 1) or 1)
+            # 只顺帧走到目标时刻，不要每次先扫完整套 GIF 的时长表。
+            # 用户通常在一两秒内点暂停，这样只需要 seek 前几帧。
+            acc, idx, found = 0, 0, False
+            for i in range(n):
+                im.seek(i)
+                d = max(1, int(im.info.get('duration') or 100))
+                if elapsed < acc + d:
+                    idx, found = i, True
+                    break
+                acc += d
+            if not found:
+                # 超过一轮：按总时长取余后，再从第一帧走一小段。
+                total = acc
+                target = elapsed % total if total > 0 else 0
+                acc, idx = 0, 0
+                for i in range(n):
+                    im.seek(i)
+                    d = max(1, int(im.info.get('duration') or 100))
+                    if target < acc + d:
+                        idx = i
+                        break
+                    acc += d
+            im.seek(idx)
+            frame = im.convert('RGBA')
+            buf = io.BytesIO()
+            # 未命中预热缓存时的单帧兜底：PNG 低压缩比 WebP 首帧编码更稳定。
+            frame.save(buf, 'PNG', compress_level=1)
+            return {'ok': True, 'index': idx, 'frames': n,
+                    'frame': 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()}
+        except Exception as e:
+            return {'ok': False, 'msg': '取当前帧失败：%s' % str(e)[:120]}
 
 
     def _resolve_ref(self, ref):
