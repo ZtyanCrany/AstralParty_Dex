@@ -110,7 +110,7 @@ Windows可以直接**双击 `run_source.bat`**。
 
 <p><img src="screenshots/09-bust.png" alt="立绘预览" title="立绘预览" width="80%"></p>
 
-**我的皮肤** —— 可查看和保存角色小人的各种动作及战斗演出
+**演出中心** —— 可查看和保存角色小人的各种动作及战斗演出
 
 <p><img src="screenshots/11-showcase.png" alt="演出中心" title="演出中心" width="80%"></p>
 
