@@ -1220,12 +1220,14 @@ def _heroes_of(p):
         except Exception:
             _has = False
         _rel = POTENT.get(HERO.get(hid, ''), None)
-        if _rel is False:
-            _pot = '未开放'
-        elif _has:
+        if _has:
             _pot = '已激发'
-        else:
+        elif _rel is True:
             _pot = '未'
+        else:
+            # False = 客户端配置明确未开放；None = 表里还没有这名角色（新角色/旧表滞后）。
+            # 两种情况都不能显示成「已出潜能但未激发」，统一走「问了吗」。
+            _pot = '未开放'
         heroes.append({'id': hid, 'name': HERO.get(hid, '角色#%d' % hid),
                        'title': TITLE.get(hid, ''), 'n': n,
                        'w': wc.get(hid, 0), 'lv': _lv,

@@ -208,5 +208,17 @@
   "len": 30,
   "raw": "|皮肤故事1=每年的收获节，娜蒂斯都是最忙的一个人。<br>",
   "source": "client"
+ },
+ "苍鲤": {
+  "released": false,
+  "source": "client"
+ },
+ "二阶堂希罗": {
+  "released": false,
+  "source": "client"
+ },
+ "樱羽艾玛": {
+  "released": false,
+  "source": "client"
  }
 }
