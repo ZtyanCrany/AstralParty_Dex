@@ -83,7 +83,14 @@ chk('有合计行 <tfoot>', h.includes('<tfoot>'));
 chk('筹码明细按轮次分块（第 N 轮）', /<h5>第 \d+ 轮<\/h5>/.test(h));
 chk('该轮阵亡标 (×_×;)（只看本次渲染的玩家）',
   !(pl.rounds || []).some(r => r.died) || h.includes('(×_×;)'));
-chk('来源用颜色类 s-(task|star|shop|cycle)', /class="src-txt s-(task|star|shop|cycle)"/.test(h));
+chk('来源用颜色类 s-(task|star|shop|cycle|clue)', /class="src-txt s-(task|star|shop|cycle|clue)"/.test(h));
+const hasClue = (rv.players || []).some(p => (p.chip_events || []).some(e => e.source === 'clue'));
+if (hasClue) {
+  chk('线索奖励来源用 s-clue', h.includes('src-txt s-clue'));
+  chk('线索明细不显示「n 条线索」文案', !/（\d+ 条线索）/.test(h));
+  chk('线索筹码与普通筹码一样有品质颜色', /qk q(蓝|紫|金)/.test(h) && /cand pick q(蓝|紫|金)/.test(h));
+}
+chk('线索不再单独占小节', !h.includes('异变图书馆 · 线索'));
 chk('三选一：选中项涂色（cand pick q）', h.includes('cand pick q'));
 chk('刷新链有「刷新」分隔', h.includes('class="rf">刷新<'));
 chk('全篇无 emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(h));

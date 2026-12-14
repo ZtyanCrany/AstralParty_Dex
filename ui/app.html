@@ -751,6 +751,7 @@
   .src-txt.s-task{ color:var(--t-4A6FA5); }
   .src-txt.s-shop{ color:var(--t-C08A2E); }
   .src-txt.s-cycle{ color:var(--t-3F8C7A); }
+  .src-txt.s-clue{ color:var(--t-B4633A); }
   .src-txt.s-unknown{ color:var(--t-A79F91); }
   .sarg{ font-size:11.5px; color:var(--t-8A8377); margin-left:2px; }
   .rd{ margin-bottom:15px; }
@@ -2743,7 +2744,7 @@ window.cmpTable = (rv) => {
 
 window.renderReview = (rv, uid) => {
     const esc = window.__esc;
-    const SRC = {star:'升星', task:'任务完成', shop:'商店购买', cycle:'循环往复', unknown:'未知'};
+    const SRC = {star:'升星', task:'任务完成', shop:'商店购买', cycle:'循环往复', clue:'线索奖励', unknown:'未知'};
     const p = (rv.players || []).find(x => String(x.uid) === String(uid));
     if(!p){
       document.getElementById('rvBody').innerHTML = '<div class="mload">没找到这个玩家</div>';

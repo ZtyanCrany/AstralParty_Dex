@@ -25,7 +25,7 @@ from pathlib import Path
 from astral.proto_loader import msg_class
 
 ANCHOR = b'\x12\x05match'          # 老回放结构的帧起点特征（Room#2 房名恰为 "match"）
-CHIP_MIN, CHIP_MAX = 50001, 50093  # 真·筹码 ID 段
+CHIP_MIN, CHIP_MAX = 50001, 50101  # 真·筹码 ID 段（含异变图书馆线索筹码 50097–50101）
 COND_FIELDS = (
     'kill_count', 'kill_pve_monster', 'kill_thief',      # 击杀三件套
     'total_damage', 'total_injured', 'total_die', 'selfDie',
@@ -279,7 +279,7 @@ class Replay:
                     continue
                 for _, b in pl.hero.buffs.items():
                     bid = b.buff_id
-                    if 5000101 <= bid <= 5009301 and bid % 100 == 1:
+                    if CHIP_MIN * 100 + 1 <= bid <= CHIP_MAX * 100 + 1 and bid % 100 == 1:
                         cid = (bid - 1) // 100
                         if CHIP_MIN <= cid <= CHIP_MAX:
                             out.setdefault(cid, fi)
@@ -394,7 +394,7 @@ def status_info(bid):
         bid = int(bid)
     except (TypeError, ValueError):
         return None
-    if 5000101 <= bid <= 5009301 and bid % 100 == 1:
+    if CHIP_MIN * 100 + 1 <= bid <= CHIP_MAX * 100 + 1 and bid % 100 == 1:
         cid = (bid - 1) // 100
         c = chip_table().get(cid)
         if c:

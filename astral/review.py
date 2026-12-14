@@ -28,8 +28,14 @@ from astral.replay import (CHIP_MIN, CHIP_MAX, chip_name, chip_quality, pb,
 RELIC_CMD = 5211        # SelectRelicC2S   #2 = 3 个候选(fixed32) / #5 lv / #6 supLv
 BUY_CMD = 5249          # BuyRelicC2S      #2 divinationGold / #3 relicGold
 SOURCE_TEXT = {'task': '任务完成', 'star': '升星', 'shop': '商店购买',
-               'cycle': '循环往复', 'unknown': '未知'}
-SOURCE_ICON = {'task': '🎯', 'star': '⭐', 'shop': '🛒', 'cycle': '🔁', 'unknown': '❓'}
+               'cycle': '循环往复', 'clue': '线索奖励', 'unknown': '未知'}
+SOURCE_ICON = {'task': '🎯', 'star': '⭐', 'shop': '🛒', 'cycle': '🔁',
+               'clue': '🔎', 'unknown': '❓'}
+
+# 异变图书馆：1 条线索全员获得【未解的形态】；3 条线索四人从四件遗物里分选。
+CLUE_TEAM_CHIP = 50097
+CLUE_CHOICE_IDS = (50098, 50099, 50100, 50101)
+CLUE_IDS = (CLUE_TEAM_CHIP,) + CLUE_CHOICE_IDS
 
 
 # ── 负载解码 ──────────────────────────────────────────────
@@ -314,6 +320,26 @@ def _player_chip_events(rp, uid, chips, all_groups):
         #    甚至跨到下一轮，若用登记帧的轮次会出现「第7轮下面挂着第6轮的筹码」
         ev = _match_offer(offers, cid, f)
         rnd = _round_at(rp, uid, ev['frame'] if ev is not None else f)
+        # 线索筹码是完成任务后发放的，不参与普通三选一/商店归因：
+        #   50097 = 1 条线索时全员获得【未解的形态】；
+        #   50098–50101 = 3 条线索后四个人分选，候选固定为这四件。
+        if cid in CLUE_IDS:
+            if cid == CLUE_TEAM_CHIP:
+                opts, picked = [cid], 0
+            else:
+                opts = list(CLUE_CHOICE_IDS)
+                picked = opts.index(cid)
+            names = [chip_name(c) for c in opts]
+            events.append({
+                'id': cid, 'name': chip_name(cid), 'quality': chip_quality(cid),
+                'round': rnd, 'frame': f, 'source': 'clue', 'arg': None,
+                'evi': 0, 'price': None,
+                'candidates': opts, 'candidates_name': names,
+                'picked_index': picked,
+                'refresh': 0,
+                'chain': [{'cands': opts, 'names': names, 'picked': picked}],
+            })
+            continue
         # ② 刷新链 = 该事件自己的候选组（同一次 offer 里多枚筹码时按 _chain_slices 切开）；
         #    选中的筹码只标在最后那一组（避免刷新前的同名也标为选中）
         chain = []

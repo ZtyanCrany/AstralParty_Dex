@@ -20,7 +20,7 @@ WIKIFILE = re.compile(r'\[\[file:[^\]]*\]\]', re.I)
 TAG = re.compile(r'<[^>]+>')
 
 CARD_LO, CARD_HI = 10000, 99999        # 卡号号段
-REL_LO, REL_HI = 50001, 50093          # 筹码号段
+REL_LO, REL_HI = 50001, 50101          # 筹码号段（含异变图书馆线索筹码）
 
 
 def clean(tpl):
@@ -246,7 +246,7 @@ def gen_buffs(tables, base=None):
     out = {str(k): rows[k] for k in sorted(rows)}
     rep = {'keys': len(sb), 'rows': len(rows),
            'name_keys': sum(1 for k in sb if is_name_key(k)),
-           'chip_buffs': sum(1 for k in rows if 5000101 <= k <= 5009301),
+           'chip_buffs': sum(1 for k in rows if REL_LO * 100 + 1 <= k <= REL_HI * 100 + 1),
            'only_desc': sum(1 for v in rows.values() if v['desc'] and not v['name']),
            'only_name': sum(1 for v in rows.values() if v['name'] and not v['desc'])}
     return out, rep
