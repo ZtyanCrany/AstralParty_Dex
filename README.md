@@ -86,6 +86,8 @@ Windows可以直接**双击 `run_source.bat`**。
 
 <p><img src="screenshots/01-profile.png" alt="我的信息" title="我的信息" width="80%"></p>
 
+<p><img src="screenshots/10-profile-export.png" alt="展示图" title="展示图" width="80%"></p>
+
 **最近对局** —— 最近 10 局，展开看四位玩家的完整战绩表和评分评级
 
 <p><img src="screenshots/02-matches.png" alt="最近对局" title="最近对局" width="80%"></p>
@@ -109,6 +111,8 @@ Windows可以直接**双击 `run_source.bat`**。
 <p><img src="screenshots/09-bust.png" alt="立绘预览" title="立绘预览" width="80%"></p>
 
 **我的皮肤** —— 可查看和保存角色小人的各种动作及战斗演出
+
+<p><img src="screenshots/11-showcase.png" alt="演出中心" title="演出中心" width="80%"></p>
 
 **登录页面**
 
@@ -140,7 +144,13 @@ Windows可以直接**双击 `run_source.bat`**。
 │   ├─ review.py            复盘构建（逐轮差分、筹码来源判定、三选一链、手牌）
 │   ├─ tablegen.py          数据表生成规则（CLI 同步脚本与运行时共用同一份）
 │   ├─ game_live.py         运行时数据层：启动时按本机客户端现抽配置表
-│   └─ gameart.py           运行时从本机游戏资源包提取头像 / 立绘头像
+│   ├─ gameart.py           运行时从本机游戏资源包提取头像 / 立绘头像
+│   ├─ chibi.py             小人动画实时提取（Sprite 帧 → GIF，统一调色板）
+│   ├─ showcase.py          演出中心素材目录与本地媒体服务
+│   ├─ fight.py             战斗演出索引、USM 提取与 MP4 转码
+│   ├─ fullbattle.py        完整战斗 Timeline 解析
+│   ├─ ffmpegdl.py          按需下载 ffmpeg
+│   └─ heavy.py             后台任务让路与进度调度
 ├─ ui/app.html              前端界面（原生 HTML/CSS/JS，无框架）
 ├─ assets/
 │   ├─ app.ico / app.png    应用图标
@@ -151,6 +161,7 @@ Windows可以直接**双击 `run_source.bat`**。
 │   ├─ fetch_*.py           拉取游戏文案 / 地图任务名 / 头像立绘
 │   ├─ verify_*.py          数据表与复盘不变量校验
 │   ├─ check_ui.js          界面自检（无 emoji、占位头像等）
+│   ├─ build_full_battle.py 完整战斗 Timeline 离线提取（GIF / MP4 / 说明）
 │   └─ build_exe.py / make_release.py   打包 exe / 生成发布 zip
 ├─ screenshots/             README 截图
 └─ userdata/                运行时生成：登录态、回放与复盘缓存、抽出的头像和数据表
