@@ -2236,7 +2236,7 @@ function renderSkins(d){
 // ── 皮肤立绘大图：首次要先建索引（catalog 定位，通常几秒）──
 // ── 立绘 / CG：滚轮缩放、放大后拖动 ──
 // 1x 时完全不加 transform，布局和点击行为与原来一致；只有放大后才允许拖动。
-const BUST_ZOOM_MAX = 4;
+const BUST_ZOOM_MAX = 6;
 const BUST_ZOOM_IDS = ['artCard', 'artCg0', 'artCg1'];
 const bustZoomStates = new WeakMap();
 const bustZoomImages = () => BUST_ZOOM_IDS
