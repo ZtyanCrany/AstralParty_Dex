@@ -2249,14 +2249,20 @@ function bustZoomApply(img, st){
   if(!on){ img.classList.remove('grabbing'); img.style.cursor = ''; }
 }
 
-function bustZoomClamp(img, st){
+function bustZoomClamp(img, st, bcx, bcy, halfW, halfH){
   if(st.scale <= 1.0001){ st.tx = 0; st.ty = 0; return; }
+  // bcx/bcy 必须是「本次 transform 更新前」算出的未平移基准中心。
+  // 如果在改完 st.tx/st.ty 后再用旧 rect 反推，边界会跟着位移漂，拖到边缘就会抖。
   const rect = img.getBoundingClientRect();
-  const bcx = rect.left + rect.width / 2 - st.tx;
-  const bcy = rect.top + rect.height / 2 - st.ty;
-  const edge = 24;
-  st.tx = Math.max(edge - bcx, Math.min(window.innerWidth - edge - bcx, st.tx));
-  st.ty = Math.max(edge - bcy, Math.min(window.innerHeight - edge - bcy, st.ty));
+  if(bcx === undefined || bcy === undefined){
+    bcx = rect.left + rect.width / 2 - st.tx;
+    bcy = rect.top + rect.height / 2 - st.ty;
+  }
+  if(halfW === undefined) halfW = rect.width / 2;
+  if(halfH === undefined) halfH = rect.height / 2;
+  const edge = 24;   // 图片至少保留 24px 可见，而不是把图片中心锁在视口内
+  st.tx = Math.max(edge - (bcx + halfW), Math.min(window.innerWidth - edge - (bcx - halfW), st.tx));
+  st.ty = Math.max(edge - (bcy + halfH), Math.min(window.innerHeight - edge - (bcy - halfH), st.ty));
 }
 
 function bustZoomReset(img){
@@ -2316,7 +2322,9 @@ function bindBustZoom(){
       st.ty = e.clientY - bcy - ratio * (e.clientY - bcy - st.ty);
       st.scale = next;
       if(next <= 1.0001){ st.scale = 1; st.tx = 0; st.ty = 0; }
-      bustZoomClamp(img, st);
+      const halfW = r.width * (next / old) / 2;
+      const halfH = r.height * (next / old) / 2;
+      bustZoomClamp(img, st, bcx, bcy, halfW, halfH);
       bustZoomApply(img, st);
     }, {passive: false});
 
@@ -2332,9 +2340,12 @@ function bindBustZoom(){
     img.addEventListener('pointermove', (e) => {
       if(!st.drag || st.drag.id !== e.pointerId) return;
       e.preventDefault();
+      const r = img.getBoundingClientRect();
+      const bcx = r.left + r.width / 2 - st.tx;
+      const bcy = r.top + r.height / 2 - st.ty;
       st.tx = st.drag.tx + (e.clientX - st.drag.x);
       st.ty = st.drag.ty + (e.clientY - st.drag.y);
-      bustZoomClamp(img, st);
+      bustZoomClamp(img, st, bcx, bcy, r.width / 2, r.height / 2);
       bustZoomApply(img, st);
     });
 
