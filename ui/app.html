@@ -459,6 +459,42 @@
   .tag.w{ background:var(--s-E3EFE5); color:var(--ok); }
   .bar{ height:5px; border-radius:3px; background:var(--s-EAE5DA); overflow:hidden; margin-top:6px; }
   .bar i{ display:block; height:100%; background:var(--accent); border-radius:3px; }
+  /* 我的信息导出图：保留场次/胜场/胜率，首列只留头像和名字 */
+  .shot-hero-box{ padding:14px 18px 16px; }
+  .shot-hero-box .boxhead{ margin-bottom:10px; }
+  .shot-total{ color:var(--t-5A5142); font-size:14px; font-weight:400; }
+  .shot-hero-cols{ display:grid; grid-template-columns:1fr 1fr; gap:28px; align-items:start; }
+  .shot-hero-table{ width:100%; font-size:12px; }
+  .shot-hero-table th{ padding:0 6px 6px 0; font-size:10.5px; }
+  .shot-hero-table th:first-child{ text-align:left; }
+  .shot-th-role{ display:grid; grid-template-columns:20px 40px minmax(0,1fr); gap:6px; align-items:center; }
+  .shot-th-role span:nth-child(2){ text-align:center; }
+  .shot-hero-table td.num{ color:var(--ink); font-size:13px; font-weight:700; }
+  .shot-hero-table td{ padding:4px 6px 4px 0; vertical-align:middle; }
+  .shot-hero-table td{ border-bottom:0.5px solid var(--b-F2EFE7); }
+  .shot-hero-table td:nth-child(2), .shot-hero-table td:nth-child(3){ color:#8E5E36; }
+  .shot-hero-table td.shot-rate{ color:#8F4E33; }
+  .shot-hero-table td.shot-rate.hi{ color:#D0643A; }
+  .shot-hero-table td.shot-rate.none{ color:#B7AA92; }
+  .shot-hero-row{ display:grid; grid-template-columns:20px 40px minmax(0,1fr); align-items:center;
+                  gap:6px; min-height:40px; }
+  .shot-rank{ color:var(--dim); font-size:11.5px; font-weight:600; line-height:1; text-align:right;
+              font-variant-numeric:tabular-nums; }
+  .shot-avwrap{ position:relative; width:40px; height:40px; flex:0 0 auto; }
+  .shot-av{ display:block; width:40px; height:40px; border-radius:50%;
+            background:var(--s-EFEAD9); object-fit:cover; }
+  .shot-brk{ position:absolute; right:-3px; bottom:-3px; width:15px; height:15px;
+             border-radius:50%; box-sizing:border-box; display:flex; align-items:center;
+             justify-content:center; background:linear-gradient(145deg,#BC93F4,#8B57DA);
+             box-shadow:0 0 0 1.5px var(--card), inset 0 0 0 1.2px rgba(255,255,255,.35); }
+  .shot-brk svg{ display:block; width:9.5px; height:9.5px; }
+  .shot-lv{ position:absolute; right:-3px; bottom:-3px; box-sizing:border-box;
+            min-width:15px; height:15px; padding:0 2px; border-radius:999px;
+            background:#C07A4A; color:#fff; font-size:9.5px; font-weight:700;
+            line-height:15px; text-align:center; box-shadow:0 0 0 1.5px var(--card); }
+  .shot-hn{ max-width:100%; color:var(--ink); font-size:12px; font-weight:600;
+            line-height:1.25; text-align:left; word-break:break-word; }
+  .shot-hero-row.noh{ opacity:.45; }
   .actions{ display:flex; gap:10px; margin-bottom:16px; }
   #p-export #out{ min-height:360px; max-height:calc(100vh - 268px); }
 
@@ -2174,7 +2210,7 @@ window.paintHeroes = () => {
   const max = Math.max(...rows.map(h => h.n), 1);
   // 服务端胜场统计少算的角色（角色卡场次与服务端条件计数对不上）在胜场/胜率后标一个问号点
   const STALE2 = '<span class="qstale" data-tip="该角色的服务端胜场统计少算">?</span>';
-  document.getElementById('heroes').innerHTML = rows.map(h=>`<tr${h.owned===false?' class="noh"':''}>
+  document.getElementById('heroes').innerHTML = rows.map(h=>`<tr data-hid="${h.id}"${h.owned===false?' class="noh"':''}>
       <td>
         <div class="hero-name">
           ${avOf(h.id) ? `<img class="hav" alt="" src="${avOf(h.id)}">` : '<span class="hav"></span>'}
@@ -3252,7 +3288,8 @@ window.__shotBuild = kind => {
   if(!card) return null;
   const rect = card.getBoundingClientRect();
   // 排行图不跟着窗口无限变宽：超过 980 就按 980 排版，列会自己收紧，分享时更好读
-  const w = Math.ceil(kind === 'score' ? rect.width : Math.min(rect.width, 980));
+  const w = Math.ceil(kind === 'score' ? rect.width
+            : (kind === 'heroes' ? Math.min(rect.width, 760) : Math.min(rect.width, 980)));
   const withHead = kind !== 'score';          // 评分图只要卡片本体，不带页头
   const wrap = document.createElement('div');
   wrap.className = 'shotwrap' + (withHead ? '' : ' nohead');
@@ -3265,6 +3302,58 @@ window.__shotBuild = kind => {
       if(n) head.appendChild(n.cloneNode(true));
     }
     wrap.appendChild(head);
+  }
+  if(kind === 'heroes'){
+    // 导出图保留场次/胜场/胜率；首列只留头像 + 名字，等级做角标、已激发画紫环。
+    const d = window.__profile || {};
+    const byId = {};
+    (d.heroes || []).forEach(h => { byId[String(h.id)] = h; });
+    const rows = [...document.querySelectorAll('#heroes tr[data-hid]')]
+        .map(tr => tr.getAttribute('data-hid')).filter(id => id && byId[id]);
+    const ids = rows.length ? rows : (d.heroes || []).map(h => String(h.id));
+    const shotName = {'超绝最可爱天使酱': '超天酱'};   // 只在导出图里缩短，页面/数据不改
+    const esc = window.__esc || (v => String(v == null ? '' : v).replace(/[&<>"]/g,
+        c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));
+    if(ids.length){
+      const box = document.createElement('div');
+      box.className = 'box shot-hero-box';
+      const one = (list, start) => '<table class="shot-hero-table"><colgroup><col style="width:46%"><col style="width:18%">'
+        + '<col style="width:18%"><col style="width:18%"></colgroup>'
+        + '<thead><tr><th><div class="shot-th-role"><span></span><span>角色</span></div></th>'
+        + '<th class="num">场次</th><th class="num">胜场</th><th class="num">胜率</th></tr></thead><tbody>'
+        + list.map((id, j) => {
+          const h = byId[id];
+          const owned = h.owned !== false;
+          const lv = (owned && h.lv != null && Number.isFinite(Number(h.lv))) ? Number(h.lv) : null;
+          const brk = owned && h.brk === '已激发';
+          const src = avOf(h.id) || phAv();
+          const star = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c1.2 5.7 3.7 8.2 9.4 9.4-5.7 1.2-8.2 3.7-9.4 9.4-1.2-5.7-3.7-8.2-9.4-9.4C8.3 10.8 10.8 8.3 12 2.6z" fill="#fff"/></svg>';
+          const n = h.n || '—';
+          const w = h.w || '—';
+          const rate = h.n ? (100 * h.w / h.n).toFixed(2) + '%' : '—';
+          const stale = h.stale ? '<span class="qstale">?</span>' : '';
+          return '<tr' + (owned ? '' : ' class="noh"') + '>'
+            + '<td><div class="shot-hero-row' + (owned ? '' : ' noh') + '">'
+            + '<span class="shot-rank">' + (start + j + 1) + '</span>'
+            + '<div class="shot-avwrap"><img class="shot-av" alt="" src="' + src + '">'
+            + (brk ? '<span class="shot-brk">' + star + '</span>'
+                   : (lv === null ? '' : '<span class="shot-lv">' + lv + '</span>'))
+            + '</div><div class="shot-hn">' + esc(shotName[h.name] || h.name) + '</div></div></td>'
+            + '<td class="num">' + n + '</td><td class="num"><span class="qv">' + w + stale + '</span></td>'
+            + '<td class="num shot-rate' + (h.n ? ((100 * h.w / h.n) >= 94 ? ' hi' : '') : ' none') + '">'
+            + '<span class="qv">' + rate + stale + '</span></td></tr>';
+        }).join('') + '</tbody></table>';
+      const mid = Math.ceil(ids.length / 2);
+      let totalN = Number(d.total) || 0;
+      if(!totalN) ids.forEach(id => { totalN += Number(byId[id].n) || 0; });
+      const totalRate = d.winrate != null ? Number(d.winrate).toFixed(1) + '%'
+          : (totalN ? (100 * (Number(d.wins) || 0) / totalN).toFixed(1) + '%' : '—');
+      box.innerHTML = '<div class="boxhead"><h3>角色使用排行</h3>'
+        + '<span class="shot-total">共' + totalN + '场次 胜率' + totalRate + '</span></div>'
+        + '<div class="shot-hero-cols">' + one(ids.slice(0, mid), 0) + one(ids.slice(mid), mid) + '</div>';
+      wrap.appendChild(box);
+      return wrap;
+    }
   }
   const copy = card.cloneNode(true);
   copy.removeAttribute('id');
